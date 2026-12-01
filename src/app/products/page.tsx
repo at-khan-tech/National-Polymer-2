@@ -93,10 +93,13 @@ export default async function ProductsPage() {
             {/* Stat badges */}
             <div className="mt-8 flex flex-wrap gap-3">
               {[
-                { label: "Polymer Families", value: `${products.length}+` },
-                { label: "Manufacturer Brands", value: `${distinctBrands.length}+` },
+                { label: "Polymer Families", value: `${products.length}` },
+                { label: "Manufacturer Brands", value: `${distinctBrands.length}` },
                 { label: "Export Destinations", value: "40+" },
-                { label: "Verified Sourcing Grades", value: `${allGrades.length}+ Verified` },
+                {
+                  label: "Verified Sourcing Grades",
+                  value: `${allGrades.filter((g) => g.status === "Verified").length} / ${allGrades.length}`,
+                },
               ].map((s) => (
                 <div
                   key={s.label}
@@ -156,7 +159,7 @@ export default async function ProductsPage() {
                         {brand.name}
                       </span>
                       <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-gray-100 group-hover:bg-primary/10 group-hover:text-primary text-gray-500 px-1.5 py-0.5 rounded-md transition-colors">
-                        {brand.origin.split(" ")[0]}
+                        {brand.origin.split("/")[0].trim()}
                       </span>
                     </div>
                     <p className="text-[10px] sm:text-[11px] text-gray-400 line-clamp-1 leading-relaxed">
@@ -212,15 +215,18 @@ export default async function ProductsPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-              {products.map((product) => {
+              {products
+                .filter((p) => !["near-prime", "off-grade", "recycled"].includes(p.slug))
+                .map((product) => {
                 const familyGradesCount = allGrades.filter((g) => {
                   if (product.slug === "pp") return g.category === "PP";
                   if (product.slug === "pe") return ["HDPE", "LDPE", "LLDPE"].includes(g.category);
                   if (product.slug === "pvc") return g.category === "PVC";
                   if (product.slug === "pet") return g.category === "PET";
                   if (product.slug === "ps") return g.category === "PS";
+                  if (product.slug === "eva") return g.category === "EVA";
+                  if (product.slug === "masterbatch-additives") return g.category === "Masterbatch";
                   if (product.slug === "engineering-plastics") return g.category === "Engineering";
-                  if (product.slug === "recycled") return g.category === "Recycled";
                   return false;
                 }).length;
 
@@ -317,6 +323,62 @@ export default async function ProductsPage() {
                 );
               })}
             </div>
+
+            {/* Secondary & Additional Sourcing Solutions (End of Portfolio) */}
+            {products.some((p) => ["near-prime", "off-grade", "recycled"].includes(p.slug)) && (
+              <div className="mt-14 pt-10 border-t border-gray-200">
+                <div className="mb-6">
+                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700 mb-1">
+                    Additional Sourcing Solutions
+                  </p>
+                  <h3 className="text-lg sm:text-2xl font-bold text-gray-900">
+                    Near-Prime, Off-Grade &amp; Recycled Materials
+                  </h3>
+                  <p className="text-xs sm:text-sm text-gray-500 mt-1 max-w-2xl">
+                    Supplemental allocations for cost-optimization, compounding, and circular/PCR manufacturing programs.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {products
+                    .filter((p) => ["near-prime", "off-grade", "recycled"].includes(p.slug))
+                    .map((product) => (
+                      <article
+                        key={product.slug}
+                        className="group flex flex-col rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-xs hover:shadow-lg hover:border-emerald-400/60 transition-all duration-300"
+                      >
+                        <div className="flex flex-col flex-1 p-5 sm:p-6">
+                          <span className="inline-block w-fit rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-3">
+                            {product.category}
+                          </span>
+                          <Link href={`/products/${product.slug}`}>
+                            <h4 className="text-base sm:text-lg font-bold text-gray-900 group-hover:text-primary transition-colors">
+                              {product.name}
+                            </h4>
+                          </Link>
+                          <p className="mt-1 text-xs font-semibold text-primary/80">{product.tagline}</p>
+                          <p className="mt-2.5 text-xs text-gray-600 line-clamp-3 leading-relaxed flex-1">
+                            {product.description}
+                          </p>
+                          <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                            <Link
+                              href={`/products/${product.slug}`}
+                              className="text-xs font-bold text-gray-700 hover:text-primary transition-colors"
+                            >
+                              View Details &rarr;
+                            </Link>
+                            <Link
+                              href={`/enquiry?product=${product.slug}`}
+                              className="rounded-lg bg-navy hover:bg-primary px-3 py-1.5 text-[11px] font-bold text-white transition-colors"
+                            >
+                              Enquire
+                            </Link>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                </div>
+              </div>
+            )}
           </section>
 
           {/* ─── BOTTOM CTA BANNER ─── */}

@@ -38,7 +38,7 @@ export default function AboutPage() {
               <span className="text-primary font-black">Global Polymer Distribution</span>
             </h1>
             <p className="mt-5 max-w-3xl text-sm md:text-lg text-gray-700 leading-relaxed text-justify">
-              National Polymers LLC FZ is an international polymer trading firm based in Dubai, UAE, connecting premier petrochemical refiners from North America, Europe, Australia, and Asia with manufacturing converters across the globe.
+              National Polymers LLC FZ is an international polymer trading firm commercially headquartered in Dubai, UAE, connecting petrochemical producers across Saudi Arabia &amp; the Middle East, South Korea, Egypt, Vietnam, India, China, North America, and Europe with manufacturing converters worldwide.
             </p>
           </div>
         </section>
@@ -59,7 +59,7 @@ export default function AboutPage() {
                     Established with a vision for transparency, supply continuity, and technical competence, National Polymers has evolved into a trusted supply chain partner for hundreds of plastic processors worldwide.
                   </p>
                   <p>
-                    We deal comprehensively across Prime, Near Prime, and Off-Grade Resins, as well as washed Recycled Granules, Regrinds, and Scraps. Our trading desks source directly from production facilities in the USA, Canada, Australia, and the Far East, exporting container loads to the Indian Subcontinent, Africa, Europe, and Latin America.
+                    We specialize in certified Prime Virgin PP, HDPE, LDPE, LLDPE, PVC, PET, EVA, PS, and Engineering Plastics sourced directly from leading producers in Saudi Arabia &amp; the Middle East, South Korea, Egypt, Vietnam, India, China, North America, and Europe—shipping containerized loads to the Indian Subcontinent, Africa, Europe, and Latin America, with supplemental near-prime and secondary solutions available on request.
                   </p>
                   <p>
                     Our core principles are rooted in quality assurance, financial integrity, rigorous laboratory pre-shipment inspections, and prompt delivery schedules.
@@ -158,7 +158,7 @@ export default function AboutPage() {
                   Seamless Global Supply Network
                 </h2>
                 <p className="mt-4 text-sm sm:text-base text-white/80 leading-relaxed text-justify">
-                  Headquartered in Dubai—the international trade crossroads—we orchestrate seamless multi-modal logistics connecting major export loading terminals with over 40 destination container ports.
+                  Commercially headquartered in Dubai, we coordinate direct origin-to-destination containerized shipments connecting petrochemical complexes across Saudi Arabia &amp; the GCC, South Korea, Egypt, Vietnam, India, China, North America, and Europe with over 40 destination container ports.
                 </p>
                 <div className="mt-8 grid grid-cols-3 gap-6 text-center border-t border-white/20 pt-6">
                   <div>
@@ -211,13 +211,13 @@ export default function AboutPage() {
               Our Suppliers &amp; Petrochemical Partners
             </h2>
             <p className="max-w-3xl text-sm sm:text-base text-gray-600 mb-10 leading-relaxed text-justify">
-              We work closely with world-class petrochemical refiners, crack plant operators, and certified recyclers in the USA, Canada, Belgium, Saudi Arabia, UAE, and Taiwan.
+              We source directly from leading petrochemical refiners and polymer producers across Saudi Arabia and the Middle East (SABIC, APC, TASNEE, NATPET, SIPCHEM, Borouge, QAPCO, OQ), as well as South Korea, Egypt, Vietnam, India, China, North America, and Europe.
             </p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 text-center">
               {[
-                "SABIC", "Borouge", "ExxonMobil", "Formosa", "LG Chem", "Hanwha",
-                "Dow", "LyondellBasell", "TotalEnergies", "INEOS", "Chevron Phillips", "Braskem"
+                "SABIC", "APC", "TASNEE", "NATPET", "SIPCHEM", "Borouge",
+                "QAPCO", "OQ / Luban", "SK Geo Centric", "SIDPEC", "ETHYDCO", "Wankai"
               ].map((brand, i) => (
                 <div key={i} className="p-4 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center font-bold text-gray-700 text-xs sm:text-sm hover:border-primary hover:bg-white transition-all">
                   {brand}
@@ -324,8 +324,8 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 9. Trade Shows & Exhibitions Showcase */}
-        <TradeShowsGallery />
+        {/* 9. Trade Shows & Exhibitions Showcase (Hidden until exhibition photography is uploaded) */}
+        {/* <TradeShowsGallery /> */}
       </main>
       <Footer />
     </>

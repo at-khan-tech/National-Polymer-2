@@ -71,8 +71,8 @@ export default function Home() {
         {/* 5. Dubai Trading Desk Callout & Our Suppliers Carousel */}
         <SuppliersSection />
 
-        {/* 6. Trade Shows & Exhibitions Showcase */}
-        <TradeShowsGallery />
+        {/* 6. Trade Shows & Exhibitions Showcase (Hidden until exhibition photography is uploaded) */}
+        {/* <TradeShowsGallery /> */}
 
         {/* Client Testimonials / Highlights */}
       </main>

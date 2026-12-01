@@ -16,49 +16,107 @@ const step1Options: MaterialOption[] = [
   {
     id: "packaging",
     title: "Flexible packaging",
-    desc: "Films, liners, pouches and bags",
+    desc: "Blown film, stretch wrap, pouches and liners (LDPE / LLDPE)",
     icon: "deployed-code",
   },
   {
     id: "bottles",
-    title: "Bottles & containers",
-    desc: "Rigid packaging and closures",
+    title: "Bottles, preforms & containers",
+    desc: "Water, CSD & oil bottles, jerrycans (PET / HDPE)",
     icon: "water-bottle",
   },
   {
     id: "pipes",
-    title: "Pipes & construction",
-    desc: "Pipes, fittings, profiles and sheets",
+    title: "Pipes, profiles & sheets",
+    desc: "Pressure pipes, conduits and rigid PVC / PE100",
     icon: "construction",
   },
   {
     id: "moulded",
-    title: "Moulded products",
-    desc: "Consumer and industrial components",
+    title: "Moulded & thermoformed",
+    desc: "Housewares, food trays, disposables & caps (PP / GPPS / HIPS)",
     icon: "category",
   },
   {
-    id: "automotive",
-    title: "Automotive & industrial",
-    desc: "Durable, technical components",
-    icon: "precision-manufacturing",
+    id: "masterbatch",
+    title: "Masterbatch & additives",
+    desc: "White, black, color, UV & processing concentrates",
+    icon: "auto-awesome",
   },
   {
-    id: "eco",
-    title: "Lower-impact products",
-    desc: "Bio-based or recycled solutions",
-    icon: "eco",
+    id: "automotive",
+    title: "Automotive, solar & technical",
+    desc: "Impact PP, EVA copolymers & engineering resins",
+    icon: "precision-manufacturing",
   },
 ];
 
 const step2Options: Record<string, string[]> = {
-  packaging: ["Blown Film Extrusion", "Cast Film Extrusion", "Lamination & Coating"],
-  bottles: ["Blow Moulding", "Injection Stretch Blow", "Injection Moulding (Caps)"],
-  pipes: ["Pipe Extrusion", "Profile Extrusion", "Sheet Extrusion"],
-  moulded: ["Injection Moulding", "Rotomoulding", "Thermoforming"],
-  automotive: ["Engineering Compounding", "Injection Moulding", "Extrusion"],
-  eco: ["PLA Bioplastics", "Post-Consumer Recycled (PCR)", "Bio-based Compounds"],
+  packaging: ["Blown Film Extrusion (LDPE / LLDPE)", "Cast Stretch & Lamination Film", "Raffia & Woven Sacks (PP)"],
+  bottles: ["ISBM Bottle & Preform (PET IV 0.79–0.88)", "Extrusion Blow Moulding (HDPE)", "Caps & Closures (PP / HDPE)"],
+  pipes: ["PE100 / PE80 Pressure Pipe Extrusion", "Rigid PVC Pipe & Profile (K67 / K57)", "Sheet & Conduit Extrusion"],
+  moulded: ["PP Injection & Thin-Wall Moulding", "GPPS Clear Extrusion & Moulding", "HIPS Thermoforming & Trays"],
+  masterbatch: ["TiO₂ White & Color Masterbatch", "Carbon Black Pipe & Film Masterbatch", "UV, Slip & Antioxidant Additives"],
+  automotive: ["PP Impact Copolymer (Automotive / Crates)", "EVA Adhesives, Footwear & Solar Film", "Engineering Resins (ABS / PC / PA)"],
 };
+
+interface RecommendationDetail {
+  title: string;
+  catalogHref: string;
+  enquiryProduct: string;
+  specsHint: string;
+}
+
+const recommendationsByApp: Record<string, RecommendationDetail> = {
+  packaging: {
+    title: "Prime LDPE, LLDPE (C4 / C6 / mLLDPE) & PP Raffia Grades",
+    catalogHref: "/products?category=LLDPE#grades-explorer",
+    enquiryProduct: "pe",
+    specsHint: "Specified by MFR (190°C/2.16 kg or 230°C/2.16 kg) and density (0.900 – 0.927 g/cm³).",
+  },
+  bottles: {
+    title: "Bottle-Grade PET (IV 0.790 – 0.880 dL/g) & Blow Moulding HDPE",
+    catalogHref: "/products?category=PET#grades-explorer",
+    enquiryProduct: "pet",
+    specsHint: "PET grades (Wankai, JADE) specified by Intrinsic Viscosity (IV); HDPE blow moulding by MFR & ESCR.",
+  },
+  pipes: {
+    title: "Bimodal HDPE PE100 Pipe & Suspension PVC (K57 – K70)",
+    catalogHref: "/products?category=PVC#grades-explorer",
+    enquiryProduct: "pvc",
+    specsHint: "PE100 pipe specified by MFR (190°C/5.0 kg) & MRS 10; PVC specified by K-Value & apparent bulk density.",
+  },
+  moulded: {
+    title: "Prime PP Homopolymer/Copolymer, GPPS & HIPS (Polystyrene)",
+    catalogHref: "/products?category=PS#grades-explorer",
+    enquiryProduct: "ps",
+    specsHint: "GPPS (clarity) & HIPS (thermoforming/impact) alongside high-flow PP injection grades.",
+  },
+  masterbatch: {
+    title: "Carrier-Matched Masterbatch & Functional Additive Concentrates",
+    catalogHref: "/products/masterbatch-additives",
+    enquiryProduct: "masterbatch-additives",
+    specsHint: "Specified by carrier resin (PE / PP / Universal), active additive %, and recommended let-down dosage.",
+  },
+  automotive: {
+    title: "PP Impact Copolymer, EVA Copolymers & Engineering Plastics",
+    catalogHref: "/products?category=EVA#grades-explorer",
+    enquiryProduct: "eva",
+    specsHint: "PP Impact Copolymer (Izod impact & flexural modulus), EVA (VA% & MFR), plus ABS / PC / PA grades.",
+  },
+};
+
+const QUICK_POLYMER_FAMILIES = [
+  { label: "PP", href: "/products?category=PP#grades-explorer" },
+  { label: "HDPE", href: "/products?category=HDPE#grades-explorer" },
+  { label: "LDPE", href: "/products?category=LDPE#grades-explorer" },
+  { label: "LLDPE", href: "/products?category=LLDPE#grades-explorer" },
+  { label: "PET", href: "/products?category=PET#grades-explorer" },
+  { label: "PVC", href: "/products?category=PVC#grades-explorer" },
+  { label: "PS (GPPS/HIPS)", href: "/products?category=PS#grades-explorer" },
+  { label: "EVA", href: "/products?category=EVA#grades-explorer" },
+  { label: "Masterbatch", href: "/products/masterbatch-additives" },
+];
 
 export const MaterialFinder: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -79,6 +137,8 @@ export const MaterialFinder: React.FC = () => {
     setCurrentStep(1);
     setSelectedMethod("");
   };
+
+  const rec = recommendationsByApp[selectedApp] || recommendationsByApp.packaging;
 
   return (
     <section
@@ -103,7 +163,7 @@ export const MaterialFinder: React.FC = () => {
           {/* Left Guide Information */}
           <div className="max-w-xl text-left no-justify">
             <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-primary">
-              Interactive product guide
+              Interactive Polymer Finder
             </p>
             <h2
               id="material-finder-title"
@@ -112,9 +172,8 @@ export const MaterialFinder: React.FC = () => {
               Find the <span className="text-primary font-semibold">Right Material</span>
             </h2>
             <p className="mt-3 sm:mt-5 text-sm sm:text-base leading-relaxed text-gray-700">
-              Answer three quick questions to get a useful starting point for your
-              application. Our technical team can then help confirm the grade and
-              specifications.
+              Select your end-use or jump straight to a polymer family — covering prime PP, PE,
+              PET, PVC, PS (GPPS/HIPS), EVA, and Masterbatch allocations.
             </p>
 
             {/* Stepper Progress Indicator */}
@@ -152,8 +211,26 @@ export const MaterialFinder: React.FC = () => {
               </span>
             </div>
 
-            <p className="mt-4 sm:mt-6 text-[11px] sm:text-xs leading-normal text-gray-600">
-              Recommendations are indicative starting points. Suitability depends on grade, processing conditions, and end use.
+            {/* Quick Polymer Family Pills (Includes PET, PS, Masterbatch) */}
+            <div className="mt-6 pt-5 border-t border-gray-200/80">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2.5">
+                Quick Browse by Polymer Family:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_POLYMER_FAMILIES.map((fam) => (
+                  <Link
+                    key={fam.label}
+                    href={fam.href}
+                    className="px-2.5 py-1.5 rounded-lg bg-white/90 border border-gray-200 text-xs font-bold text-navy hover:border-primary hover:text-primary transition-colors shadow-2xs"
+                  >
+                    {fam.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <p className="mt-4 sm:mt-5 text-[11px] sm:text-xs leading-normal text-gray-600">
+              Recommendations are indicative starting points. Final suitability depends on grade TDS, processing conditions, and end use.
             </p>
           </div>
 
@@ -167,7 +244,7 @@ export const MaterialFinder: React.FC = () => {
                       Step 1 of 3
                     </p>
                     <h3 className="mt-1 sm:mt-2 text-xl sm:text-2xl font-normal text-gray-900">
-                      What are you making?
+                      What are you manufacturing?
                     </h3>
                   </div>
                 </div>
@@ -209,6 +286,7 @@ export const MaterialFinder: React.FC = () => {
                     </h3>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setCurrentStep(1)}
                     className="text-xs text-primary-darker hover:underline font-semibold"
                   >
@@ -243,10 +321,11 @@ export const MaterialFinder: React.FC = () => {
                       Step 3 of 3 · Recommended Solution
                     </p>
                     <h3 className="mt-1 sm:mt-2 text-xl sm:text-2xl font-normal text-gray-900">
-                      Ideal Grade Recommendations
+                      Ideal Polymer Family &amp; Grade Match
                     </h3>
                   </div>
                   <button
+                    type="button"
                     onClick={handleReset}
                     className="text-xs text-primary-darker hover:underline font-semibold"
                   >
@@ -259,36 +338,27 @@ export const MaterialFinder: React.FC = () => {
                     Primary Match:
                   </p>
                   <h4 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 mt-1">
-                    {selectedApp === "packaging"
-                      ? "LDPE / LLDPE C4 & C6 Film Grades"
-                      : selectedApp === "bottles"
-                      ? "HDPE Blow Moulding & PP Copolymer"
-                      : selectedApp === "pipes"
-                      ? "HDPE Pipe Grade (PE100 / PE80) & Suspension PVC"
-                      : selectedApp === "automotive"
-                      ? "PP Copolymer, PE Compounds & Engineering Resins"
-                      : "PLA Bioplastics & High-Flow Polypropylene"}
+                    {rec.title}
                   </h4>
                   <p className="text-xs sm:text-sm text-gray-600 mt-2 leading-relaxed">
-                    Method selected: <strong className="text-gray-800">{selectedMethod}</strong>.
-                    Available for immediate global shipping from regional warehouses in UAE,
-                    Middle East, and international hubs.
+                    Method selected: <strong className="text-gray-800">{selectedMethod}</strong>.{" "}
+                    {rec.specsHint}
                   </p>
                 </div>
 
                 <div className="mt-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                   <Link
-                    href={`/enquiry?product=${encodeURIComponent(selectedApp)}`}
+                    href={`/enquiry?product=${encodeURIComponent(rec.enquiryProduct)}`}
                     className="bg-primary text-white px-5 py-3 rounded-lg text-xs sm:text-sm font-semibold hover:bg-primary-darker transition-colors inline-flex items-center justify-center gap-2 active:scale-95 text-center shadow-xs"
                   >
                     <span>Request Grade Quotation</span>
                     <Icon name="arrow-forward" className="w-4 h-4" />
                   </Link>
                   <Link
-                    href="/products#grades-explorer"
+                    href={rec.catalogHref}
                     className="border border-gray-300 text-gray-800 px-5 py-3 rounded-lg text-xs sm:text-sm font-semibold hover:border-primary transition-colors inline-flex items-center justify-center active:scale-95 text-center"
                   >
-                    <span>Explore Technical Sheets</span>
+                    <span>Browse Matching Grades &amp; TDS</span>
                   </Link>
                 </div>
               </div>

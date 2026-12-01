@@ -388,7 +388,7 @@ export function WorldMap({ compact = false }: { compact?: boolean }) {
             y={hy - 8}
             className="fill-slate-900 text-[11px] font-extrabold tracking-normal pointer-events-none select-none drop-shadow-[0_1px_3px_rgba(255,255,255,1)]"
           >
-            Dubai Commercial HQ (Trading Base)
+            Dubai Commercial HQ
           </text>
         </g>
       </svg>
@@ -413,7 +413,7 @@ export function MapLegend() {
       </span>
       <span className="flex items-center gap-2">
         <span className="h-3.5 w-3.5 rounded-full bg-orange-500 border-2 border-white ring-2 ring-orange-200 shadow-xs" />
-        <span className="font-bold text-slate-900">Dubai Commercial Base (HQ)</span>
+        <span className="font-bold text-slate-900">Dubai Commercial HQ (No Physical Transit)</span>
       </span>
     </div>
   );
@@ -576,25 +576,37 @@ export const GlobalTradingMapSection: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
-              <span>🇺🇸</span>
-              <span>USA Gulf Coast Refiners (Houston, Beaumont, Corpus Christi &rarr; Direct to Port)</span>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-bold text-slate-900">
+              <span>🇸🇦</span>
+              <span>Saudi Arabia &amp; Middle East (SABIC, APC, TASNEE, NATPET, SIPCHEM, Borouge, QAPCO, OQ &rarr; Direct Origin Port)</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
-              <span>🇨🇦</span>
-              <span>Alberta Polyolefin Corridors (Canada &rarr; Direct to Port)</span>
+              <span>🇰🇷</span>
+              <span>South Korea (SK Geo Centric, Hanwha, GS Caltex, Hyosung &rarr; Direct to Port)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+              <span>🇪🇬</span>
+              <span>Egypt (SIDPEC, ETHYDCO, ORIENTAL &rarr; Direct to Port)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+              <span>🇻🇳</span>
+              <span>Vietnam &amp; SE Asia (Nghi Son NSRP, Lotte Titan Malaysia, SCG, POLIMAXX &rarr; Direct to Port)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+              <span>🇮🇳</span>
+              <span>India (Haldia Petrochemicals &amp; Indian Refiners &rarr; Direct to Port)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+              <span>🇨🇳</span>
+              <span>China (Wankai, JADE, Sinopec, Jinneng &rarr; Direct to Port)</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+              <span>🇺🇸</span>
+              <span>USA Gulf Coast &amp; Canada (Formosa Plastics USA, CPChem, Dow, ExxonMobil, Westlake &rarr; Direct to Port)</span>
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
               <span>🇪🇺</span>
               <span>Western Europe Refineries (Antwerp, Rotterdam, Hamburg &rarr; Direct to Port)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
-              <span>🌏</span>
-              <span>Far East Producers (South Korea, Taiwan, Japan &rarr; Direct to Port)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
-              <span>🇦🇺</span>
-              <span>Australia Sourcing Desks (Melbourne, Sydney, Brisbane &rarr; Direct to Port)</span>
             </span>
           </div>
         </div>

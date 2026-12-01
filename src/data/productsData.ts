@@ -31,7 +31,8 @@ export const PRODUCTS_DATA: ProductDetail[] = [
       { property: "Resin Density", value: "0.900 – 0.910 g/cm³" },
       { property: "Melting Point", value: "160°C – 168°C" },
       { property: "Tensile Strength at Yield", value: "25 – 38 MPa (grade-dependent)" },
-      { property: "Flexural Modulus", value: "1100 – 1600 MPa" },
+      { property: "Flexural Modulus", value: "1100 – 1600 MPa (Homopolymer & Impact Copolymer)" },
+      { property: "Notched Izod Impact (Impact Copolymer)", value: "6.0 – 12.0 kJ/m² at 23°C (sub-zero impact grades available)" },
     ],
     subTypes: [
       { name: "PP Raffia Grade", mfi: "2.5 – 3.8 g/10 min (230°C/2.16 kg)", density: "0.900 – 0.905 g/cm³", useCase: "Woven tape, sacks, FIBC jumbo bags, monofilament, ropes" },
@@ -216,6 +217,72 @@ export const PRODUCTS_DATA: ProductDetail[] = [
     ],
     packaging: ["25 kg Moisture-Barrier Bags", "Palletized units"],
     imageUrl: "/images/Product/p6.png",
+  },
+  {
+    slug: "eva",
+    name: "Ethylene Vinyl Acetate (EVA)",
+    category: "Specialty Copolymers",
+    tagline: "Prime EVA copolymers (15% – 28% VA) for adhesives, footwear & solar film",
+    description:
+      "National Polymers supplies prime Ethylene Vinyl Acetate (EVA) copolymers from certified Middle East and Asian producers. Formulated for hot-melt adhesives, footwear mid-soles, wire & cable compounding, and photovoltaic solar encapsulation films.",
+    overview: [
+      "Vinyl Acetate (VA) Content: Controlled 15% – 28% VA levels balancing flexibility, clarity, and thermal sealing.",
+      "Hot-Melt & Compounding Grades: High-MFR grades (15 – 400 g/10 min) for tackifier compatibility and rapid bonding.",
+      "Foaming & Footwear Grades: Consistent cross-linking performance for mid-soles, mats, and cushioned profiles.",
+      "Solar & Film Grades: High light transmission and low moisture vapor transmission for technical film encapsulation.",
+    ],
+    specs: [
+      { property: "Vinyl Acetate (VA) Content", value: "15% – 28% (grade-specific)" },
+      { property: "Melt Flow Rate (MFR)", value: "2.0 – 400 g/10 min (190°C / 2.16 kg)" },
+      { property: "Typical Density", value: "0.935 – 0.945 g/cm³" },
+      { property: "Vicat Softening Point", value: "45°C – 65°C (VA-dependent)" },
+    ],
+    subTypes: [
+      { name: "EVA 18% VA Film & Solar Grade", mfi: "2.0 – 2.5 g/10 min (190°C/2.16 kg)", density: "0.938 – 0.940 g/cm³", useCase: "Solar encapsulation, flexible tubes, laminated packaging" },
+      { name: "EVA 15–18% VA Hot-Melt Grade", mfi: "15.0 g/10 min (190°C/2.16 kg)", density: "0.935 – 0.940 g/cm³", useCase: "Hot-melt adhesives, bookbinding, packaging sealing" },
+      { name: "EVA High-Flow Extrusion (400 MFR)", mfi: "400 g/10 min (190°C/2.16 kg)", density: "0.939 g/cm³", useCase: "High-speed hot-melt coatings and specialty adhesive compounding" },
+    ],
+    applications: [
+      "Hot-melt adhesives and packaging sealants",
+      "Footwear mid-soles, EVA foam sheets, and sports mats",
+      "Photovoltaic solar encapsulant films and greenhouse covers",
+      "Wire & cable sheathing compounds and thermal insulation",
+    ],
+    packaging: ["25 kg PE Bags", "1000 kg Jumbo Bags"],
+    imageUrl: "/images/Product/p3.png",
+  },
+  {
+    slug: "masterbatch-additives",
+    name: "Masterbatch & Functional Additives",
+    category: "Compounds & Additives",
+    tagline: "Carrier-matched color, TiO₂ white, carbon black, UV & processing masterbatches",
+    description:
+      "National Polymers supplies high-dispersion color and functional additive masterbatches tailored to PE, PP, PET, and PS processing lines. Specified by carrier resin, active pigment/additive concentration, and recommended let-down dosage.",
+    overview: [
+      "Carrier Resin Compatibility: LLDPE, LDPE, PP, and universal carriers matched to base polymer melt flow.",
+      "White & Black Masterbatch: High-loading TiO₂ (50% – 75%) and carbon black (30% – 50%) formulations for opacity and UV weatherability.",
+      "Functional Additives: UV stabilizers, slip/antiblock, antioxidant, and processing-aid concentrates.",
+      "Controlled Dosage: Precision let-down ratios (typically 1.5% – 5.0%) for consistent dispersion and film clarity.",
+    ],
+    specs: [
+      { property: "Carrier Resin", value: "LLDPE / LDPE / PP Homopolymer / Universal Carrier" },
+      { property: "Additive Concentration", value: "30% – 75% active pigment / functional additive loading" },
+      { property: "Recommended Dosage", value: "1.5% – 5.0% let-down ratio (process-dependent)" },
+      { property: "Moisture Content", value: "< 0.15% (vacuum/barrier packed)" },
+    ],
+    subTypes: [
+      { name: "TiO₂ White Masterbatch (PE / PP Carrier)", mfi: "Dosage: 2% – 5% | Conc: 50% – 70% TiO₂", density: "1.45 – 1.85 g/cm³", useCase: "Blown film, lamination, dairy packaging, woven sacks" },
+      { name: "Carbon Black Masterbatch (PE / PP)", mfi: "Dosage: 2% – 4% | Conc: 35% – 50% CB", density: "1.12 – 1.25 g/cm³", useCase: "PE100/HDPE pipes, geomembranes, agricultural mulch, refuse bags" },
+      { name: "UV & Slip/Antiblock Additive MB", mfi: "Dosage: 1% – 3% | Carrier: LLDPE/PP", density: "0.92 – 0.96 g/cm³", useCase: "Outdoor raffia, BOPP film, greenhouse films, high-speed packaging" },
+    ],
+    applications: [
+      "Blown film, cast stretch, and multi-layer packaging",
+      "UV-stabilized woven raffia sacks, FIBC jumbo bags, and shade nets",
+      "Carbon-black UV protection for pressure pipes and geomembranes",
+      "Injection moulding color matching for housewares and caps",
+    ],
+    packaging: ["25 kg Moisture-Barrier Bags", "Palletized 1000 kg Units"],
+    imageUrl: "/images/Product/p5.png",
   },
   {
     slug: "near-prime",

@@ -18,9 +18,8 @@ import {
 } from "lucide-react";
 import {
   CANDIDATE_GRADES,
-  MAJOR_BRANDS,
+  ALL_MANUFACTURER_BRANDS,
   type PolymerGrade,
-  type BrandInfo,
 } from "@/data/gradesCatalog";
 import { TdsDownloadButton } from "@/components/TdsDownloadButton";
 
@@ -62,18 +61,39 @@ const CATEGORIES_META: CategoryMeta[] = [
     badgeColor: "bg-teal-50 text-teal-700 border-teal-200",
   },
   {
+    code: "PET",
+    shortCode: "PET",
+    name: "Polyethylene Terephthalate",
+    description: "Bottle Grade (Water, CSD, Oil) & APET Sheet (IV)",
+    badgeColor: "bg-sky-50 text-sky-700 border-sky-200",
+  },
+  {
     code: "PVC",
     shortCode: "PVC",
     name: "Polyvinyl Chloride",
-    description: "Suspension Resin K67, Pipe Compounds, Rigid",
+    description: "Suspension Resin K57 / K65 / K67 / K70, Pipes & Profiles",
     badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  {
+    code: "PS",
+    shortCode: "PS",
+    name: "Polystyrene (GPPS / HIPS)",
+    description: "Crystal GPPS & High Impact Polystyrene (HIPS)",
+    badgeColor: "bg-rose-50 text-rose-700 border-rose-200",
   },
   {
     code: "EVA",
     shortCode: "EVA",
     name: "Ethylene Vinyl Acetate",
-    description: "Solar Encapsulation, Shoe Sole Foaming, Hot Melt",
+    description: "Solar Encapsulation, Shoe Sole Foaming, Hot Melt (VA%)",
     badgeColor: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  {
+    code: "Masterbatch",
+    shortCode: "MB",
+    name: "Masterbatch & Additives",
+    description: "TiO₂ White, Black, Color, UV & Slip (Carrier & Dosage)",
+    badgeColor: "bg-orange-50 text-orange-700 border-orange-200",
   },
   {
     code: "Recycled",
@@ -152,7 +172,7 @@ export function MobileCustomerJourney({
   // Filter brands available for the selected category
   const availableBrandsForCategory = useMemo(() => {
     if (!selectedCategory) {
-      return MAJOR_BRANDS;
+      return ALL_MANUFACTURER_BRANDS;
     }
 
     // Brands that have grades in this category
@@ -163,13 +183,13 @@ export function MobileCustomerJourney({
       }
     });
 
-    const matching = MAJOR_BRANDS.filter(
+    const matching = ALL_MANUFACTURER_BRANDS.filter(
       (b) =>
-        b.categories.some((c) => c.toUpperCase() === selectedCategory) ||
-        brandNamesWithGrades.has(b.name.toLowerCase())
+        brandNamesWithGrades.has(b.name.toLowerCase()) ||
+        b.categories.some((c) => c.toUpperCase() === selectedCategory)
     );
 
-    return matching.length > 0 ? matching : MAJOR_BRANDS;
+    return matching.length > 0 ? matching : ALL_MANUFACTURER_BRANDS;
   }, [selectedCategory, gradesList]);
 
   // Filter grades matching selected brand and category (or search)
@@ -355,7 +375,7 @@ export function MobileCustomerJourney({
               </h3>
             </div>
             <span className="text-[11px] text-gray-500 font-medium">
-              8 Families
+              {CATEGORIES_META.length} Families
             </span>
           </div>
 
@@ -453,7 +473,7 @@ export function MobileCustomerJourney({
                         {brand.name}
                       </span>
                       <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded shrink-0">
-                        {brand.origin.split(" ")[0]}
+                        {brand.origin.split("/")[0].trim()}
                       </span>
                     </div>
                     <p className="text-[10.5px] text-gray-500 line-clamp-1 mt-0.5">
@@ -602,7 +622,13 @@ export function MobileCustomerJourney({
                       <div className="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-100 rounded-lg p-2.5 mb-2.5 text-[11px]">
                         <div>
                           <span className="text-gray-400 block text-[9px] uppercase font-bold">
-                            MFI / MFR:
+                            {g.category === "PET"
+                              ? "Intrinsic Viscosity (IV):"
+                              : g.category === "PVC"
+                              ? "K-Value:"
+                              : g.category === "Masterbatch"
+                              ? "Carrier & Dosage:"
+                              : "MFR / Flow:"}
                           </span>
                           <span className="font-mono font-bold text-gray-800">
                             {g.mfi}
@@ -612,7 +638,7 @@ export function MobileCustomerJourney({
                           <span className="text-gray-400 block text-[9px] uppercase font-bold">
                             Density:
                           </span>
-                          <span className="font-mono font-bold text-gray-800">
+                          <span className={`font-mono font-bold ${g.density === "Technical Verification Pending" ? "text-amber-700" : "text-gray-800"}`}>
                             {g.density}
                           </span>
                         </div>

@@ -30,6 +30,8 @@ export default async function ProductInnerPage({ params }: PageProps) {
       ? ["PP"]
       : slug === "pe"
       ? ["HDPE", "LDPE", "LLDPE", "PE"]
+      : slug === "masterbatch-additives"
+      ? ["MASTERBATCH"]
       : slug === "engineering-plastics"
       ? ["ENGINEERING"]
       : [slug.toUpperCase()];
@@ -176,7 +178,9 @@ export default async function ProductInnerPage({ params }: PageProps) {
                     </h2>
                   </div>
                   <span className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 font-medium">
-                    {matchingGrades.length > 0 ? `${matchingGrades.length} verified grades in catalog` : "Typical processing guidance"}
+                    {matchingGrades.length > 0
+                      ? `${matchingGrades.filter((g) => g.status === "Verified").length} verified / ${matchingGrades.length} catalog grades`
+                      : "Typical processing guidance"}
                   </span>
                 </div>
                 <div className="w-full overflow-x-auto lg:overflow-x-visible">
@@ -221,7 +225,7 @@ export default async function ProductInnerPage({ params }: PageProps) {
                   <div className="px-6 sm:px-8 pt-6 sm:pt-7 pb-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary mb-1">
-                        Verified Allocations
+                        Manufacturer Allocations
                       </p>
                       <div className="flex items-center gap-2">
                         <span className="w-1 h-5 rounded-full bg-primary block shrink-0" />

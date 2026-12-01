@@ -23,7 +23,7 @@ const whyCards: WhyCard[] = [
     image: "/images/why/why1.png",
     title: "Global Sourcing & Worldwide Selling",
     description:
-      "We buy directly from USA, Canada, Australia and Far East countries, supplying polymers reliably across Indian Sub-Continent, African, European & Latin American markets.",
+      "We source directly from Saudi Arabia & the Middle East, South Korea, Egypt, Vietnam, India, China, North America, and Europe—shipping reliably to 40+ destination countries.",
     icon: "globe",
     link: "/markets",
   },
@@ -31,9 +31,9 @@ const whyCards: WhyCard[] = [
     id: "solutions",
     num: "02",
     image: "/images/why/why2.png",
-    title: "One Window Polymer Solution",
+    title: "Prime Virgin Polymer Portfolio",
     description:
-      "Providing complete raw material options: Prime, Near Prime, Off-Grade, Floor Sweeping, reprocessed materials, recycled granules, regrinds and plant wastes.",
+      "Focused on certified Prime Virgin PP, HDPE, LDPE, LLDPE, PVC, PET, EVA, PS, and Engineering Plastics from Tier-1 producers—backed by supplemental secondary options on request.",
     icon: "workflow",
     link: "/solutions",
   },

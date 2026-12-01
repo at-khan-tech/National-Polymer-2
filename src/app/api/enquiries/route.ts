@@ -7,6 +7,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function requiredText(value: unknown, maximumLength: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.trim().length <= maximumLength;
 }
@@ -95,7 +104,46 @@ export async function POST(request: Request) {
     });
     throwIfDatabaseError(error);
 
-    // Optional email dispatch / notification webhook hook
+    // Optional email dispatch (Resend API) and/or notification webhook
+    const recipientEmails = (process.env.RFQ_NOTIFICATION_EMAIL || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+
+    if (resendApiKey && recipientEmails.length > 0) {
+      try {
+        const fromAddress =
+          process.env.RFQ_FROM_EMAIL?.trim() || "National Polymers RFQ <onboarding@resend.dev>";
+        await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: fromAddress,
+            to: recipientEmails,
+            reply_to: body.email.trim(),
+            subject: `New RFQ: ${grade} (${productName}) — ${body.companyName.trim()}`,
+            html: `
+              <h2>New Polymer RFQ / Enquiry</h2>
+              <p><strong>Company:</strong> ${escapeHtml(body.companyName.trim())}</p>
+              <p><strong>Contact:</strong> ${escapeHtml(body.fullName.trim())} (${escapeHtml(body.email.trim())} / ${escapeHtml(body.phone.trim())})</p>
+              <p><strong>Product Family:</strong> ${escapeHtml(productName)}</p>
+              <p><strong>Grade:</strong> ${escapeHtml(grade)}</p>
+              <p><strong>Volume:</strong> ${escapeHtml(volume)}</p>
+              <p><strong>Packaging:</strong> ${escapeHtml(packaging)}</p>
+              <p><strong>Destination:</strong> ${escapeHtml(formattedPort)}, ${escapeHtml(country)}</p>
+              <p><strong>Notes:</strong><br/>${escapeHtml(notes || "—").replace(/\n/g, "<br/>")}</p>
+            `,
+          }),
+        }).catch(() => {});
+      } catch {
+        // Non-blocking email notification
+      }
+    }
+
     try {
       const webhookUrl = process.env.ENQUIRY_NOTIFICATION_WEBHOOK;
       if (webhookUrl) {
@@ -111,6 +159,7 @@ export async function POST(request: Request) {
             product: productName,
             grade: grade,
             volume: volume,
+            packaging: packaging,
             incoterm: incoterm,
             destinationPort: destinationPort,
             country: country,

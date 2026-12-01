@@ -179,7 +179,7 @@ export const SuppliersSection: React.FC = () => {
         >
           <div className="no-justify">
             <h3 className="text-lg sm:text-2xl font-normal text-gray-900 leading-snug">
-              Need a specific grade, floor sweeping, regrind, or container volume?
+              Need a specific prime polymer grade, TDS, or container volume?
             </h3>
             <p className="mt-1.5 text-xs sm:text-sm text-gray-600">
               Tell our Dubai trading desk what your manufacturing facility requires. Direct quotes in 4 business hours.
@@ -194,18 +194,18 @@ export const SuppliersSection: React.FC = () => {
           </Link>
         </div>
 
-        {/* 2. Global Producer Partners & Candidate Brands Diagram */}
+        {/* 2. Global Manufacturers & Sourcing Network Diagram */}
         <div data-aos="fade-up" className="mt-12 sm:mt-16 pt-8 sm:pt-12 border-t border-gray-200/80 w-full">
           {/* Section Header */}
           <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
             <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-primary-darker block mb-1">
-              Major Manufacturer Allocations
+              Saudi Arabia, Middle East &amp; Global Producer Network
             </span>
             <h2 className="text-xl sm:text-3xl lg:text-4xl font-light text-gray-900 tracking-tight leading-tight">
-              Global Producer Partners &amp; Candidate Brands
+              Global Manufacturers &amp; Sourcing Network
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm text-gray-500">
-              Click on any manufacturer to browse verified candidate grades, technical data sheets (TDS), and container availability.
+              Click any manufacturer to browse available polymer grades, technical data sheets (TDS), and direct origin shipments.
             </p>
           </div>
 

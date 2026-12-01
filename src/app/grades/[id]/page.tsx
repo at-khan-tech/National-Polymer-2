@@ -97,10 +97,17 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] font-medium text-slate-700">
                     {grade.subCategory}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    {grade.status} Specification
-                  </span>
+                  {grade.status === "Verified" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Verified Specification
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                      Technical Verification Pending
+                    </span>
+                  )}
                 </div>
 
                 <h1 className="font-montserrat text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-navy leading-[1.1]">
@@ -126,6 +133,53 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                     <span className="text-xs sm:text-sm font-bold text-emerald-700 block mt-0.5 truncate">{grade.availability || "On request"}</span>
                   </div>
                 </div>
+
+                {(grade.vaContent ||
+                  grade.impactStrength ||
+                  grade.flexuralModulus ||
+                  grade.acetaldehyde ||
+                  grade.colour ||
+                  grade.carrierResin ||
+                  grade.additiveConcentration ||
+                  grade.recommendedDosage) && (
+                  <div className="mt-3 flex flex-wrap gap-2 max-w-lg">
+                    {grade.vaContent && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>VA Content:</strong> {grade.vaContent}
+                      </span>
+                    )}
+                    {grade.impactStrength && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>Impact:</strong> {grade.impactStrength}
+                      </span>
+                    )}
+                    {grade.flexuralModulus && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>Flexural:</strong> {grade.flexuralModulus}
+                      </span>
+                    )}
+                    {grade.acetaldehyde && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>AA:</strong> {grade.acetaldehyde}
+                      </span>
+                    )}
+                    {grade.colour && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>Colour:</strong> {grade.colour}
+                      </span>
+                    )}
+                    {grade.carrierResin && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>Carrier:</strong> {grade.carrierResin}
+                      </span>
+                    )}
+                    {grade.recommendedDosage && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>Dosage:</strong> {grade.recommendedDosage}
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 {/* Primary Action Buttons */}
                 <div className="mt-7 flex flex-wrap gap-3">

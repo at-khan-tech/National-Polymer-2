@@ -245,12 +245,12 @@ export const Footer: React.FC = () => {
           <nav aria-label="Legal links">
             <ul className="flex flex-wrap gap-x-5 gap-y-1">
               <li>
-                <Link href="/about" className="hover:text-white transition-colors">
+                <Link href="/privacy-policy" className="hover:text-white transition-colors">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="hover:text-white transition-colors">
+                <Link href="/terms-of-trade" className="hover:text-white transition-colors">
                   Terms of Trade
                 </Link>
               </li>

@@ -20,12 +20,14 @@ export function TradeShowsGallery({
   className = "",
 }: TradeShowsGalleryProps) {
   const [events, setEvents] = useState<TradeShowEvent[]>(initialExhibitions);
+  const [hasLoaded, setHasLoaded] = useState<boolean>(initialExhibitions.length > 0);
   const [selectedYear, setSelectedYear] = useState<string>("all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (initialExhibitions.length > 0) {
       setEvents(initialExhibitions);
+      setHasLoaded(true);
     } else {
       fetch("/api/exhibitions", { cache: "no-store" })
         .then((res) => res.json())
@@ -34,9 +36,15 @@ export function TradeShowsGallery({
             setEvents(data.exhibitions);
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setHasLoaded(true));
     }
   }, [initialExhibitions]);
+
+  // Hide completely when empty or while loading with zero events (Point 10)
+  if (!hasLoaded || events.length === 0) {
+    return null;
+  }
 
   // Extract distinct years for filters
   const years = Array.from(new Set(events.map((e) => e.year).filter(Boolean))).sort(

@@ -43,6 +43,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
   const [selectedApp, setSelectedApp] = useState("all");
   const [selectedMfiRange, setSelectedMfiRange] = useState("all");
   const [selectedDensityRange, setSelectedDensityRange] = useState("all");
+  const [selectedStatus, setSelectedStatus] = useState<"all" | "Verified" | "Pending">("all");
   const [activeTdsGrade, setActiveTdsGrade] = useState<PolymerGrade | null>(null);
   const [gradesList, setGradesList] = useState<PolymerGrade[]>(
     initialGrades && initialGrades.length > 0 ? initialGrades : CANDIDATE_GRADES
@@ -91,7 +92,19 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
 
   // Dynamically extract all categories from live grades
   const dynamicCategories = useMemo(() => {
-    const defaultCats = ["PP", "HDPE", "LDPE", "LLDPE", "PVC", "EVA", "Recycled", "Engineering"];
+    const defaultCats = [
+      "PP",
+      "HDPE",
+      "LDPE",
+      "LLDPE",
+      "PET",
+      "PVC",
+      "PS",
+      "EVA",
+      "Masterbatch",
+      "Engineering",
+      "Recycled",
+    ];
     const set = new Set(defaultCats);
     gradesList.forEach((g) => {
       if (g.category) set.add(g.category.trim());
@@ -169,30 +182,43 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
         }
       }
 
-      // MFI / MFR Range filter
+      // Verification Status filter
+      if (selectedStatus !== "all" && g.status !== selectedStatus) {
+        return false;
+      }
+
+      // Flow Property Range filter (adapts to PET IV, PVC K-Value, or MFR)
       if (selectedMfiRange && selectedMfiRange !== "all") {
-        const mfi = parseNumeric(g.mfi);
-        if (mfi !== null) {
-          if (selectedMfiRange === "under-1" && !(mfi < 1.0)) return false;
-          if (selectedMfiRange === "1-5" && !(mfi >= 1.0 && mfi <= 5.0)) return false;
-          if (selectedMfiRange === "5-20" && !(mfi > 5.0 && mfi <= 20.0)) return false;
-          if (selectedMfiRange === "over-20" && !(mfi > 20.0)) return false;
+        const flowVal = parseNumeric(g.mfi);
+        if (flowVal === null) return false;
+        if (selectedCategory.toUpperCase() === "PET") {
+          if (selectedMfiRange === "iv-under-080" && !(flowVal < 0.8)) return false;
+          if (selectedMfiRange === "iv-080-084" && !(flowVal >= 0.8 && flowVal <= 0.84)) return false;
+          if (selectedMfiRange === "iv-over-084" && !(flowVal > 0.84)) return false;
+        } else if (selectedCategory.toUpperCase() === "PVC") {
+          if (selectedMfiRange === "k-under-60" && !(flowVal < 60)) return false;
+          if (selectedMfiRange === "k-60-68" && !(flowVal >= 60 && flowVal <= 68)) return false;
+          if (selectedMfiRange === "k-over-68" && !(flowVal > 68)) return false;
+        } else {
+          if (selectedMfiRange === "under-1" && !(flowVal < 1.0)) return false;
+          if (selectedMfiRange === "1-5" && !(flowVal >= 1.0 && flowVal <= 5.0)) return false;
+          if (selectedMfiRange === "5-20" && !(flowVal > 5.0 && flowVal <= 20.0)) return false;
+          if (selectedMfiRange === "over-20" && !(flowVal > 20.0)) return false;
         }
       }
 
       // Density Range filter
       if (selectedDensityRange && selectedDensityRange !== "all") {
         const density = parseNumeric(g.density);
-        if (density !== null) {
-          if (selectedDensityRange === "under-0.925" && !(density < 0.925)) return false;
-          if (selectedDensityRange === "0.925-0.940" && !(density >= 0.925 && density <= 0.940)) return false;
-          if (selectedDensityRange === "over-0.940" && !(density > 0.940)) return false;
-        }
+        if (density === null) return false;
+        if (selectedDensityRange === "under-0.925" && !(density < 0.925)) return false;
+        if (selectedDensityRange === "0.925-0.940" && !(density >= 0.925 && density <= 0.940)) return false;
+        if (selectedDensityRange === "over-0.940" && !(density > 0.940)) return false;
       }
 
       return true;
     });
-  }, [searchQuery, selectedBrand, selectedCategory, selectedApp, selectedMfiRange, selectedDensityRange, gradesList]);
+  }, [searchQuery, selectedBrand, selectedCategory, selectedApp, selectedMfiRange, selectedDensityRange, selectedStatus, gradesList]);
 
   return (
     <div className="w-full">
@@ -266,14 +292,14 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                       }`}
                   >
                     <span>{b.name}</span>
-                    <span className="text-[10px] opacity-75 font-normal">({b.origin.split(" ")[0]})</span>
+                    <span className="text-[10px] opacity-75 font-normal">({b.origin.split("/")[0].trim()})</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Filter Pills Row: Polymer Category, Application, MFI Range & Density Range */}
+          {/* Filter Pills Row: Polymer Category, Application, Flow Property & Density Range */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-gray-100">
             {/* Category */}
             <div>
@@ -282,10 +308,13 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
               </span>
               <select
                 value={selectedCategory || "all"}
-                onChange={(e) => setSelectedCategory(e.target.value === "all" ? "" : e.target.value)}
+                onChange={(e) => {
+                  setSelectedCategory(e.target.value === "all" ? "" : e.target.value);
+                  setSelectedMfiRange("all");
+                }}
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition font-medium"
               >
-                <option value="all">All Categories (PP, HDPE, LDPE...)</option>
+                <option value="all">All Categories (PP, PE, PET, PVC, PS...)</option>
                 {dynamicCategories.filter((c) => c !== "all").map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -313,28 +342,56 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
               </select>
             </div>
 
-            {/* MFI / MFR Range */}
+            {/* Polymer-Specific Flow Property Filter (IV for PET, K-Value for PVC, MFR for Polyolefins/EVA/PS) */}
             <div>
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500 block mb-2">
-                MFI / MFR Range (g/10 min):
+                {selectedCategory.toUpperCase() === "PET"
+                  ? "Intrinsic Viscosity (IV):"
+                  : selectedCategory.toUpperCase() === "PVC"
+                  ? "K-Value Range:"
+                  : selectedCategory.toUpperCase() === "EVA"
+                  ? "MFR / VA% Range (g/10 min):"
+                  : selectedCategory.toUpperCase() === "MASTERBATCH"
+                  ? "Dosage / Carrier Spec:"
+                  : "MFR / Flow Rate (g/10 min):"}
               </span>
               <select
                 value={selectedMfiRange}
                 onChange={(e) => setSelectedMfiRange(e.target.value)}
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition font-medium"
               >
-                <option value="all">All MFI Rates</option>
-                <option value="under-1">&lt; 1.0 (Blow / Extrusion / Pipe)</option>
-                <option value="1-5">1.0 – 5.0 (Film / Raffia / Tape)</option>
-                <option value="5-20">5.0 – 20.0 (Standard Injection)</option>
-                <option value="over-20">&gt; 20.0 (High Flow / Thin-wall)</option>
+                {selectedCategory.toUpperCase() === "PET" ? (
+                  <>
+                    <option value="all">All IV Values (dL/g)</option>
+                    <option value="iv-under-080">&lt; 0.80 dL/g (Hot-Fill / Sheet)</option>
+                    <option value="iv-080-084">0.80 – 0.84 dL/g (Water / Oil Bottles)</option>
+                    <option value="iv-over-084">&gt; 0.84 dL/g (CSD / Heavy-Wall)</option>
+                  </>
+                ) : selectedCategory.toUpperCase() === "PVC" ? (
+                  <>
+                    <option value="all">All K-Values</option>
+                    <option value="k-under-60">K57 – K59 (Injection / Calendered)</option>
+                    <option value="k-60-68">K65 – K68 (Pipes / Profiles)</option>
+                    <option value="k-over-68">K70+ (Cable / Flexible)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="all">All Flow Rates</option>
+                    <option value="under-1">&lt; 1.0 (Blow / Extrusion / Pipe)</option>
+                    <option value="1-5">1.0 – 5.0 (Film / Raffia / Tape)</option>
+                    <option value="5-20">5.0 – 20.0 (Standard Injection)</option>
+                    <option value="over-20">&gt; 20.0 (High Flow / Thin-wall)</option>
+                  </>
+                )}
               </select>
             </div>
 
             {/* Density Range */}
             <div>
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-500 block mb-2">
-                Density Range (g/cm³):
+                {selectedCategory.toUpperCase() === "PVC"
+                  ? "Bulk / Resin Density (g/cm³):"
+                  : "Density Range (g/cm³):"}
               </span>
               <select
                 value={selectedDensityRange}
@@ -342,21 +399,41 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition font-medium"
               >
                 <option value="all">All Density Ranges</option>
-                <option value="under-0.925">&lt; 0.925 (VLDPE / LLDPE / Film)</option>
-                <option value="0.925-0.940">0.925 – 0.940 (MDPE / PP)</option>
-                <option value="over-0.940">&gt; 0.940 (HDPE Resins)</option>
+                <option value="under-0.925">&lt; 0.925 (LDPE / LLDPE / PP)</option>
+                <option value="0.925-0.940">0.925 – 0.940 (MDPE / EVA)</option>
+                <option value="over-0.940">&gt; 0.940 (HDPE / PET / PS)</option>
               </select>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Result Status Count */}
-      <div className="flex items-center justify-between mb-4 px-1">
-        <span className="text-xs font-semibold text-gray-600">
-          Showing <span className="text-primary font-bold">{filteredGrades.length}</span> polymer candidate grades
-        </span>
-        {(searchQuery || (selectedBrand && selectedBrand !== "all") || (selectedCategory && selectedCategory !== "all") || (selectedApp && selectedApp !== "all") || (selectedMfiRange && selectedMfiRange !== "all") || (selectedDensityRange && selectedDensityRange !== "all")) && (
+      {/* Result Status Count & Verification Status Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-semibold text-gray-600">
+            Showing <span className="text-primary font-bold">{filteredGrades.length}</span> grades
+            {" "}({filteredGrades.filter((g) => g.status === "Verified").length} verified,{" "}
+            {filteredGrades.filter((g) => g.status === "Pending").length} pending verification)
+          </span>
+          <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 text-[11px] font-semibold">
+            {(["all", "Verified", "Pending"] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setSelectedStatus(st)}
+                className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                  selectedStatus === st
+                    ? "bg-navy text-white"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                {st === "all" ? "All" : st === "Verified" ? "Verified Only" : "Verification Pending"}
+              </button>
+            ))}
+          </div>
+        </div>
+        {(searchQuery || (selectedBrand && selectedBrand !== "all") || (selectedCategory && selectedCategory !== "all") || (selectedApp && selectedApp !== "all") || (selectedMfiRange && selectedMfiRange !== "all") || (selectedDensityRange && selectedDensityRange !== "all") || selectedStatus !== "all") && (
           <button
             type="button"
             onClick={() => {
@@ -366,6 +443,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
               setSelectedApp("all");
               setSelectedMfiRange("all");
               setSelectedDensityRange("all");
+              setSelectedStatus("all");
             }}
             className="text-xs font-semibold text-primary hover:underline cursor-pointer"
           >
@@ -420,8 +498,18 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                   <th className="py-3.5 px-3 sm:px-4 xl:px-5">Manufacturer &amp; Origin</th>
                   <th className="py-3.5 px-3 sm:px-4">Grade Code</th>
                   <th className="py-3.5 px-3 sm:px-4">Material Type / Subtype</th>
-                  <th className="py-3.5 px-3 sm:px-4">Typical Flow Property</th>
-                  <th className="py-3.5 px-3 sm:px-4">Typical Density</th>
+                  <th className="py-3.5 px-3 sm:px-4">
+                    {selectedCategory.toUpperCase() === "PET"
+                      ? "Intrinsic Viscosity (IV)"
+                      : selectedCategory.toUpperCase() === "PVC"
+                      ? "K-Value"
+                      : selectedCategory.toUpperCase() === "MASTERBATCH"
+                      ? "Carrier & Dosage"
+                      : "Flow / IV / K-Value"}
+                  </th>
+                  <th className="py-3.5 px-3 sm:px-4">
+                    {selectedCategory.toUpperCase() === "PVC" ? "Bulk / Resin Density" : "Typical Density"}
+                  </th>
                   <th className="py-3.5 px-3 sm:px-4">Typical Applications</th>
                   <th className="py-3.5 px-3 sm:px-4 text-center">TDS &amp; Action</th>
                 </tr>
@@ -473,18 +561,30 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                         </div>
                       </td>
 
-                      {/* MFI / MFR */}
+                      {/* Flow Property / IV / K-Value */}
                       <td className="py-3 px-3 sm:px-4">
-                        <span className="font-mono text-gray-700 text-xs whitespace-nowrap">
-                          {g.mfi}
-                        </span>
+                        {g.mfi === "Technical Verification Pending" ? (
+                          <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10.5px] font-medium text-amber-800">
+                            Verification Pending
+                          </span>
+                        ) : (
+                          <span className="font-mono text-gray-700 text-xs">
+                            {g.mfi}
+                          </span>
+                        )}
                       </td>
 
                       {/* Density */}
                       <td className="py-3 px-3 sm:px-4">
-                        <span className="font-mono text-gray-600 text-xs whitespace-nowrap">
-                          {g.density}
-                        </span>
+                        {g.density === "Technical Verification Pending" ? (
+                          <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10.5px] font-medium text-amber-800">
+                            Verification Pending
+                          </span>
+                        ) : (
+                          <span className="font-mono text-gray-600 text-xs whitespace-nowrap">
+                            {g.density}
+                          </span>
+                        )}
                       </td>
 
                       {/* Application */}
@@ -640,6 +740,66 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                   </span>
                 </div>
               </div>
+
+              {(activeTdsGrade.vaContent ||
+                activeTdsGrade.impactStrength ||
+                activeTdsGrade.flexuralModulus ||
+                activeTdsGrade.acetaldehyde ||
+                activeTdsGrade.colour ||
+                activeTdsGrade.carrierResin ||
+                activeTdsGrade.additiveConcentration ||
+                activeTdsGrade.recommendedDosage) && (
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                  {activeTdsGrade.vaContent && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">VA Content</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.vaContent}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.impactStrength && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Impact Strength</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.impactStrength}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.flexuralModulus && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Flexural Modulus</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.flexuralModulus}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.acetaldehyde && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Acetaldehyde (AA)</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.acetaldehyde}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.colour && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Colour (L* / b*)</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.colour}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.carrierResin && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Carrier Resin</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.carrierResin}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.additiveConcentration && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Additive Loading</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.additiveConcentration}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.recommendedDosage && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Recommended Dosage</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.recommendedDosage}</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-100">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">

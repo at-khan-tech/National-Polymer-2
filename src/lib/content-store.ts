@@ -715,6 +715,79 @@ export async function deleteBlog(slug: string): Promise<void> {
 
 const GRADES_STORAGE_PATH = "catalog/grades.json";
 
+function mapGradeToRow(g: PolymerGrade) {
+  return {
+    id: g.id,
+    brand: g.brand,
+    origin: g.origin,
+    category: g.category,
+    sub_category: g.subCategory,
+    grade: g.grade,
+    application: g.application,
+    mfi: g.mfi,
+    density: g.density,
+    flow_property_type: g.flowPropertyType || (g.category === "PET" ? "IV" : g.category === "PVC" ? "K-Value" : "MFR"),
+    packaging: g.packaging || (g.category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
+    payment_terms: g.paymentTerms || "LC 30-90 days / TT on commercial terms",
+    availability: g.availability || "Availability on request",
+    status: g.status === "Verified" ? "Verified" : "Pending",
+    tds_status: g.tdsStatus || (g.status === "Pending" ? "pending" : g.tdsUrl?.startsWith("http") ? "available" : "request"),
+    tds_url: g.tdsUrl || null,
+    va_content: g.vaContent || null,
+    impact_strength: g.impactStrength || null,
+    flexural_modulus: g.flexuralModulus || null,
+    acetaldehyde: g.acetaldehyde || null,
+    colour: g.colour || null,
+    carrier_resin: g.carrierResin || null,
+    additive_concentration: g.additiveConcentration || null,
+    recommended_dosage: g.recommendedDosage || null,
+    notes: g.notes || null,
+  };
+}
+
+function normalizeGrade(raw: any): PolymerGrade {
+  const status: "Verified" | "Pending" = raw.status === "Verified" ? "Verified" : "Pending";
+  const tdsUrl = raw.tds_url || raw.tdsUrl || undefined;
+  const category = raw.category;
+  return {
+    id: raw.id,
+    brand: raw.brand,
+    origin: raw.origin,
+    category,
+    subCategory: raw.sub_category || raw.subCategory,
+    grade: raw.grade,
+    application: raw.application,
+    mfi: raw.mfi,
+    density: raw.density,
+    availability: raw.availability || "Availability on request",
+    status,
+    tdsUrl,
+    tdsStatus:
+      raw.tds_status ||
+      raw.tdsStatus ||
+      (status === "Pending"
+        ? "pending"
+        : tdsUrl && (tdsUrl.startsWith("http") || tdsUrl.endsWith(".pdf"))
+        ? "available"
+        : "request"),
+    packaging: raw.packaging || (category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
+    paymentTerms: raw.payment_terms || raw.paymentTerms || "LC 30-90 days / TT on commercial terms",
+    flowPropertyType:
+      raw.flow_property_type ||
+      raw.flowPropertyType ||
+      (category === "PET" ? "IV" : category === "PVC" ? "K-Value" : "MFR"),
+    vaContent: raw.va_content || raw.vaContent || undefined,
+    impactStrength: raw.impact_strength || raw.impactStrength || undefined,
+    flexuralModulus: raw.flexural_modulus || raw.flexuralModulus || undefined,
+    acetaldehyde: raw.acetaldehyde || raw.acetaldehyde || undefined,
+    colour: raw.colour || undefined,
+    carrierResin: raw.carrier_resin || raw.carrierResin || undefined,
+    additiveConcentration: raw.additive_concentration || raw.additiveConcentration || undefined,
+    recommendedDosage: raw.recommended_dosage || raw.recommendedDosage || undefined,
+    notes: raw.notes || undefined,
+  };
+}
+
 export async function getAllGrades(): Promise<PolymerGrade[]> {
   const supabase = getSupabaseAdmin();
 
@@ -722,25 +795,7 @@ export async function getAllGrades(): Promise<PolymerGrade[]> {
   try {
     const { data, error } = await (supabase as any).from("grades").select("*").order("brand");
     if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map((row: any) => ({
-        id: row.id,
-        brand: row.brand,
-        origin: row.origin,
-        category: row.category,
-        subCategory: row.sub_category || row.subCategory,
-        grade: row.grade,
-        application: row.application,
-        mfi: row.mfi,
-        density: row.density,
-        availability: row.availability || "Availability on request",
-        status: row.status || "Verified",
-        tdsUrl: row.tds_url || row.tdsUrl,
-        tdsStatus: row.tds_status || row.tdsStatus || (row.tds_url?.startsWith("http") && row.tds_url?.endsWith(".pdf") ? "available" : "request"),
-        packaging: row.packaging || "25 kg PE bags",
-        paymentTerms: row.payment_terms || row.paymentTerms || "LC 30-90 days / TT",
-        flowPropertyType: row.flow_property_type || row.flowPropertyType,
-        notes: row.notes,
-      }));
+      return data.map(normalizeGrade);
     }
   } catch {
     // If table doesn't exist, proceed to Supabase Storage
@@ -756,7 +811,7 @@ export async function getAllGrades(): Promise<PolymerGrade[]> {
       const text = await downloadData.text();
       const parsed = JSON.parse(text);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed as PolymerGrade[];
+        return parsed.map(normalizeGrade);
       }
     }
   } catch (err) {
@@ -807,12 +862,19 @@ export async function addGrade(input: Omit<PolymerGrade, "id"> & { id?: string }
     mfi,
     density,
     availability: input.availability?.trim() || "Availability on request",
-    status: input.status || "Verified",
+    status: input.status === "Verified" ? "Verified" : "Pending",
     tdsUrl: input.tdsUrl?.trim() || undefined,
-    tdsStatus: input.tdsStatus || (input.tdsUrl?.startsWith("http") && input.tdsUrl?.endsWith(".pdf") ? "available" : "request"),
-    packaging: input.packaging || "25 kg PE bags",
-    paymentTerms: input.paymentTerms || "LC 30-90 days / TT on commercial terms",
-    flowPropertyType: input.flowPropertyType,
+    tdsStatus:
+      input.tdsStatus ||
+      (input.status === "Pending"
+        ? "pending"
+        : input.tdsUrl?.startsWith("http")
+        ? "available"
+        : "request"),
+    packaging: input.packaging?.trim() || (category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
+    paymentTerms: input.paymentTerms?.trim() || "LC 30-90 days / TT on commercial terms",
+    flowPropertyType:
+      input.flowPropertyType || (category === "PET" ? "IV" : category === "PVC" ? "K-Value" : "MFR"),
     notes: input.notes?.trim() || undefined,
   };
 
@@ -837,21 +899,7 @@ export async function addGrade(input: Omit<PolymerGrade, "id"> & { id?: string }
 
   // Also try persisting to table if table exists
   try {
-    await (supabase as any).from("grades").upsert({
-      id: newGrade.id,
-      brand: newGrade.brand,
-      origin: newGrade.origin,
-      category: newGrade.category,
-      sub_category: newGrade.subCategory,
-      grade: newGrade.grade,
-      application: newGrade.application,
-      mfi: newGrade.mfi,
-      density: newGrade.density,
-      availability: newGrade.availability,
-      status: newGrade.status,
-      tds_url: newGrade.tdsUrl,
-      notes: newGrade.notes,
-    });
+    await (supabase as any).from("grades").upsert(mapGradeToRow(newGrade));
   } catch {
     // Table may not exist yet
   }
@@ -899,21 +947,7 @@ export async function updateGrade(id: string, input: Partial<PolymerGrade>): Pro
   }
 
   try {
-    await (supabase as any).from("grades").upsert({
-      id: updated.id,
-      brand: updated.brand,
-      origin: updated.origin,
-      category: updated.category,
-      sub_category: updated.subCategory,
-      grade: updated.grade,
-      application: updated.application,
-      mfi: updated.mfi,
-      density: updated.density,
-      availability: updated.availability,
-      status: updated.status,
-      tds_url: updated.tdsUrl,
-      notes: updated.notes,
-    });
+    await (supabase as any).from("grades").upsert(mapGradeToRow(updated));
   } catch {}
 
   return updated;
@@ -955,21 +989,7 @@ export async function saveAllGrades(grades: PolymerGrade[]): Promise<void> {
   }
 
   try {
-    const tableRows = grades.map((g) => ({
-      id: g.id,
-      brand: g.brand,
-      origin: g.origin,
-      category: g.category,
-      sub_category: g.subCategory,
-      grade: g.grade,
-      application: g.application,
-      mfi: g.mfi,
-      density: g.density,
-      availability: g.availability,
-      status: g.status,
-      tds_url: g.tdsUrl || null,
-      notes: g.notes || null,
-    }));
+    const tableRows = grades.map(mapGradeToRow);
     await (supabase as any).from("grades").upsert(tableRows, { onConflict: "id" });
   } catch {
     // Table may not exist yet
@@ -1016,7 +1036,7 @@ export async function getAllExhibitions(): Promise<TradeShowEvent[]> {
 
     const text = await data.text();
     const parsed = JSON.parse(text);
-    if (Array.isArray(parsed) && parsed.length > 0) {
+    if (Array.isArray(parsed)) {
       return parsed as TradeShowEvent[];
     }
     return INITIAL_EXHIBITIONS;

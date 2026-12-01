@@ -6,7 +6,7 @@ import Link from "next/link";
 const strengths = [
   { label: "Direct Producer Access", icon: "🔗" },
   { label: "Containerized Logistics", icon: "🚢" },
-  { label: "Prime & Off-Grade Supply", icon: "🏭" },
+  { label: "Prime Virgin Supply", icon: "🏭" },
   { label: "21+ Years Experience", icon: "⭐" },
   { label: "Global Trade Network", icon: "🌐" },
   { label: "Quality Guaranteed", icon: "✓" },
@@ -131,9 +131,9 @@ export const AboutShowcase: React.FC = () => {
 
             {/* "Dubai HQ" badge */}
             <div className="absolute -top-2.5 left-2 sm:-top-3.5 sm:left-5 z-10 bg-navy text-white rounded-lg sm:rounded-xl shadow-md sm:shadow-lg px-3 py-1.5 sm:px-4 sm:py-2.5 hover:scale-105 transition-transform duration-300 cursor-default">
-              <p className="text-[8px] sm:text-[9px] uppercase tracking-widest text-white/60 mb-0.5">Headquartered</p>
+              <p className="text-[8px] sm:text-[9px] uppercase tracking-widest text-white/60 mb-0.5">Commercial HQ</p>
               <p className="text-xs sm:text-sm font-bold">Dubai, UAE</p>
-              <p className="text-[9px] sm:text-[10px] text-white/50 mt-0.5 hidden sm:block">Global Trade Hub</p>
+              <p className="text-[9px] sm:text-[10px] text-white/50 mt-0.5 hidden sm:block">Direct Origin Shipments</p>
             </div>
           </div>
 
@@ -189,9 +189,10 @@ export const AboutShowcase: React.FC = () => {
                 polymer options tailored for film extrusion, blow molding, injection molding, and pipe compounding.
               </p>
               <p>
-                Operating with Dubai as our commercial trading base, we coordinate direct international containerized
-                shipments from major petrochemical refineries across the USA, Canada, Western Europe, and Far East hubs
-                straight to customer destination discharge ports across 40+ international countries.
+                Operating with Dubai as our commercial headquarters, we coordinate direct international containerized
+                shipments straight from petrochemical producers across Saudi Arabia and the Middle East, South Korea,
+                Egypt, Vietnam, India, China, North America, and Western Europe directly to customer destination ports
+                across 40+ countries.
               </p>
             </div>
 

@@ -25,13 +25,16 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Polymer & Plastic Resin Distributor | National Polymers FZ LLC",
   description:
-    "National Polymers LLC FZ is a global distribution & trading company involved in plastic raw materials. We deal in Prime, Near Prime, Off Grade Resins, Recycled granules, and polymer regrinds.",
+    "National Polymers LLC FZ is an international polymer distribution & trading company specializing in Prime Virgin PP, HDPE, LDPE, LLDPE, PVC, PET, EVA, and PS resins from global petrochemical producers, with supplemental near-prime and recycled solutions.",
   keywords:
-    "National Polymers FZ LLC, polymer distributor Dubai, plastic resin supplier UAE, polyethylene, polypropylene, PVC resin, recycled granules, prime polymers, Al Qusais Dubai UAE",
+    "National Polymers FZ LLC, prime virgin polymers, polymer distributor Dubai, plastic resin supplier UAE, PP, HDPE, LDPE, LLDPE, PVC, PET, EVA, PS",
   icons: {
     icon: "https://www.nationalpolymersfz.com/assets/images/Logo/LOGO%20PNG.png",
     apple: "https://www.nationalpolymersfz.com/assets/images/Logo/LOGO%20PNG.png",
   },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export default function RootLayout({

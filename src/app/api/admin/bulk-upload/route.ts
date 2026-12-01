@@ -43,13 +43,14 @@ function findHeaderIndex(headers: string[], keywords: string[]): number {
 function getProductSlugForCategory(cat: string): string {
   const c = (cat || "").toUpperCase();
   if (c.includes("PP")) return "pp";
-  if (c.includes("HDPE") || c.includes("LDPE") || c.includes("LLDPE") || c.includes("PE")) return "pe";
+  if (c.includes("HDPE") || c.includes("LDPE") || c.includes("LLDPE") || c === "PE") return "pe";
   if (c.includes("PVC")) return "pvc";
   if (c.includes("PET")) return "pet";
   if (c.includes("PS")) return "ps";
+  if (c.includes("EVA")) return "eva";
+  if (c.includes("MASTERBATCH") || c.includes("ADDITIVE")) return "masterbatch-additives";
   if (c.includes("ENGINEERING") || c.includes("PC") || c.includes("ABS")) return "engineering-plastics";
   if (c.includes("RECYCLED")) return "recycled";
-  if (c.includes("MASTERBATCH") || c.includes("ADDITIVE")) return "masterbatch-additives";
   if (c.includes("NEAR-PRIME")) return "near-prime";
   if (c.includes("OFF-GRADE")) return "off-grade";
   return c.toLowerCase();
@@ -106,16 +107,28 @@ export async function POST(request: Request) {
         // If sheet doesn't have brand or grade columns, skip this sheet
         if (brandIdx === -1 && gradeIdx === -1) continue;
 
-        const categoryIdx = findHeaderIndex(rawHeaders, ["category", "polymercategory"]);
-        const subCategoryIdx = findHeaderIndex(rawHeaders, ["subcategory", "classification", "subtype"]);
-        const originIdx = findHeaderIndex(rawHeaders, ["origin", "country", "origincountry"]);
-        const mfiIdx = findHeaderIndex(rawHeaders, ["mfi", "mfr", "meltflow", "meltindex"]);
-        const densityIdx = findHeaderIndex(rawHeaders, ["density", "specificgravity"]);
-        const appIdx = findHeaderIndex(rawHeaders, ["application", "targetapplication", "usecase"]);
-        const availIdx = findHeaderIndex(rawHeaders, ["stock", "availability", "stockavailability"]);
-        const tdsIdx = findHeaderIndex(rawHeaders, ["tdslink", "tdsurl", "tds", "datasheet", "pdf"]);
-        const notesIdx = findHeaderIndex(rawHeaders, ["notes", "remarks", "technicalnotes"]);
-        const featuresIdx = findHeaderIndex(rawHeaders, ["feature", "features", "productfeatures"]);
+        const categoryIdx = findHeaderIndex(rawHeaders, ["polymercategory", "category"]);
+        const subCategoryIdx = findHeaderIndex(rawHeaders, ["subcategory", "classification", "subtype", "materialtype"]);
+        const originIdx = findHeaderIndex(rawHeaders, ["countryofproduction", "origincountry", "origin", "country"]);
+        const flowTypeIdx = findHeaderIndex(rawHeaders, ["flowpropertytype"]);
+        const mfiIdx = findHeaderIndex(rawHeaders, ["typicalflowproperty", "mfi", "mfr", "meltflow", "meltindex", "flowproperty"]);
+        const densityIdx = findHeaderIndex(rawHeaders, ["typicaldensity", "density", "specificgravity"]);
+        const appIdx = findHeaderIndex(rawHeaders, ["keytargetapplications", "typicalapplications", "application", "targetapplication", "usecase"]);
+        const packagingIdx = findHeaderIndex(rawHeaders, ["packagingspec", "packaging"]);
+        const paymentTermsIdx = findHeaderIndex(rawHeaders, ["paymentterms", "payment"]);
+        const availIdx = findHeaderIndex(rawHeaders, ["stockavailability", "availability", "stock"]);
+        const statusIdx = findHeaderIndex(rawHeaders, ["verificationstatus", "status"]);
+        const tdsIdx = findHeaderIndex(rawHeaders, ["manufacturertdsreference", "tdslink", "tdsurl", "technicaldatasheet", "datasheet", "pdf"]);
+        const vaIdx = findHeaderIndex(rawHeaders, ["vacontent", "vinylacetate"]);
+        const impactIdx = findHeaderIndex(rawHeaders, ["impactstrength", "izodimpact", "charpyimpact"]);
+        const flexuralIdx = findHeaderIndex(rawHeaders, ["flexuralmodulus", "flexural"]);
+        const aaIdx = findHeaderIndex(rawHeaders, ["acetaldehyde", "aacontent"]);
+        const colourIdx = findHeaderIndex(rawHeaders, ["colour", "color"]);
+        const carrierIdx = findHeaderIndex(rawHeaders, ["carrierresin", "carrier"]);
+        const additiveIdx = findHeaderIndex(rawHeaders, ["additiveconcentration", "additiveloading"]);
+        const dosageIdx = findHeaderIndex(rawHeaders, ["recommendeddosage", "dosage"]);
+        const notesIdx = findHeaderIndex(rawHeaders, ["technicalnotes", "notes", "remarks"]);
+        const featuresIdx = findHeaderIndex(rawHeaders, ["productfeatures", "features", "feature"]);
 
         // Infer default category from sheet name if sheet is named e.g. "PP Homo", "HDPE Blow", etc.
         const sheetNameUpper = sheet.name.toUpperCase();
@@ -127,6 +140,7 @@ export async function POST(request: Request) {
         else if (sheetNameUpper.includes("PET")) defaultCategory = "PET";
         else if (sheetNameUpper.includes("PS")) defaultCategory = "PS";
         else if (sheetNameUpper.includes("EVA")) defaultCategory = "EVA";
+        else if (sheetNameUpper.includes("MASTERBATCH")) defaultCategory = "Masterbatch";
         else if (sheetNameUpper.includes("RECYCLED")) defaultCategory = "Recycled";
         else if (sheetNameUpper.includes("ENGINEERING")) defaultCategory = "Engineering";
 
@@ -146,13 +160,29 @@ export async function POST(request: Request) {
           const category = rawCategory || defaultCategory;
           const subCategory = (subCategoryIdx !== -1 ? getCellString(row.getCell(subCategoryIdx).value) : sheet.name) || sheet.name;
           const origin = (originIdx !== -1 ? getCellString(row.getCell(originIdx).value) : "Global") || "Global";
-          const mfi = (mfiIdx !== -1 ? getCellString(row.getCell(mfiIdx).value) : "N/A") || "N/A";
-          const density = (densityIdx !== -1 ? getCellString(row.getCell(densityIdx).value) : "N/A") || "N/A";
+          const mfi = (mfiIdx !== -1 ? getCellString(row.getCell(mfiIdx).value) : "Technical Verification Pending") || "Technical Verification Pending";
+          const density = (densityIdx !== -1 ? getCellString(row.getCell(densityIdx).value) : "Technical Verification Pending") || "Technical Verification Pending";
           const application = (appIdx !== -1 ? getCellString(row.getCell(appIdx).value) : "General Processing") || "General Processing";
-          const availability = (availIdx !== -1 ? getCellString(row.getCell(availIdx).value) : "Available on request") || "Available on request";
-          
+          const packaging = (packagingIdx !== -1 ? getCellString(row.getCell(packagingIdx).value) : "") || (category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags");
+          const paymentTerms = (paymentTermsIdx !== -1 ? getCellString(row.getCell(paymentTermsIdx).value) : "") || "LC 30-90 days / TT on commercial terms";
+          const rawFlowType = flowTypeIdx !== -1 ? getCellString(row.getCell(flowTypeIdx).value) : "";
+          const flowPropertyType = (["MFR", "IV", "K-Value", "MVR"].includes(rawFlowType)
+            ? rawFlowType
+            : category === "PET"
+            ? "IV"
+            : category === "PVC"
+            ? "K-Value"
+            : "MFR") as PolymerGrade["flowPropertyType"];
+          const availability = (availIdx !== -1 ? getCellString(row.getCell(availIdx).value) : "Availability on request") || "Availability on request";
+          const rawStatus = statusIdx !== -1 ? getCellString(row.getCell(statusIdx).value) : "";
+          const status: "Verified" | "Pending" =
+            rawStatus.toLowerCase() === "verified" ? "Verified" : "Pending";
+
           let tdsUrl = tdsIdx !== -1 ? getCellString(row.getCell(tdsIdx).value) : "";
           if (tdsUrl && !tdsUrl.startsWith("http")) tdsUrl = "";
+
+          const tdsStatus: PolymerGrade["tdsStatus"] =
+            status === "Pending" ? "pending" : tdsUrl ? "available" : "request";
 
           const notesVal = notesIdx !== -1 ? getCellString(row.getCell(notesIdx).value) : "";
           const featuresVal = featuresIdx !== -1 ? getCellString(row.getCell(featuresIdx).value) : "";
@@ -164,15 +194,27 @@ export async function POST(request: Request) {
             id: `${toSlug(brand)}-${toSlug(gradeCode)}`,
             brand,
             grade: gradeCode,
-            category: category as any,
+            category: category as PolymerGrade["category"],
             subCategory,
             origin,
+            flowPropertyType,
             mfi,
             density,
             application,
+            packaging,
+            paymentTerms,
             availability,
-            status: "Verified",
+            status,
+            tdsStatus,
             tdsUrl: tdsUrl || undefined,
+            vaContent: (vaIdx !== -1 ? getCellString(row.getCell(vaIdx).value) : "") || undefined,
+            impactStrength: (impactIdx !== -1 ? getCellString(row.getCell(impactIdx).value) : "") || undefined,
+            flexuralModulus: (flexuralIdx !== -1 ? getCellString(row.getCell(flexuralIdx).value) : "") || undefined,
+            acetaldehyde: (aaIdx !== -1 ? getCellString(row.getCell(aaIdx).value) : "") || undefined,
+            colour: (colourIdx !== -1 ? getCellString(row.getCell(colourIdx).value) : "") || undefined,
+            carrierResin: (carrierIdx !== -1 ? getCellString(row.getCell(carrierIdx).value) : "") || undefined,
+            additiveConcentration: (additiveIdx !== -1 ? getCellString(row.getCell(additiveIdx).value) : "") || undefined,
+            recommendedDosage: (dosageIdx !== -1 ? getCellString(row.getCell(dosageIdx).value) : "") || undefined,
             notes: combinedNotes || undefined,
             productSlug,
           });
