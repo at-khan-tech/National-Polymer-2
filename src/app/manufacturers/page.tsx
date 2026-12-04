@@ -3,13 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { ALL_MANUFACTURER_BRANDS } from "@/data/gradesCatalog";
-import { getAllGrades } from "@/lib/content-store";
+import { getAllGrades, getAllManufacturers } from "@/lib/content-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function ManufacturersPreviewPage() {
-  const grades = await getAllGrades();
+  const [grades, manufacturers] = await Promise.all([
+    getAllGrades(),
+    getAllManufacturers(),
+  ]);
 
   const gradeCounts = new Map<string, number>();
   for (const g of grades) {
@@ -31,7 +33,7 @@ export default async function ManufacturersPreviewPage() {
                 Global Manufacturers &amp; Sourcing Network
               </h1>
               <p className="mt-2 text-xs sm:text-sm text-gray-600 max-w-2xl">
-                Consolidated preview of all {ALL_MANUFACTURER_BRANDS.length} manufacturer logos in original colours,
+                Consolidated preview of all {manufacturers.length} manufacturer logos in original colours,
                 with separated Headquarters and Country of Production where applicable.
               </p>
             </div>
@@ -44,7 +46,7 @@ export default async function ManufacturersPreviewPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {ALL_MANUFACTURER_BRANDS.map((brand, idx) => {
+            {manufacturers.map((brand, idx) => {
               const count = gradeCounts.get(brand.name.toLowerCase()) || 0;
               return (
                 <Link

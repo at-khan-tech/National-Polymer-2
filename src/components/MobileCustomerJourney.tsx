@@ -119,6 +119,32 @@ interface MobileCustomerJourneyProps {
   className?: string;
 }
 
+const MOBILE_SLUG_MAP: Record<string, string> = {
+  HDPE: "pe",
+  LDPE: "pe",
+  LLDPE: "pe",
+  PP: "pp",
+  PET: "pet",
+  PVC: "pvc",
+  PS: "ps",
+  EVA: "eva",
+  MASTERBATCH: "masterbatch-additives",
+  ENGINEERING: "engineering-plastics",
+  RECYCLED: "recycled",
+};
+
+function getMobileProductSlug(category: string): string {
+  return MOBILE_SLUG_MAP[category.trim().toUpperCase()] || category.trim().toLowerCase();
+}
+
+function getFlowLabel(category: string): string {
+  const c = category.trim().toUpperCase();
+  if (c === "PET") return "Intrinsic Viscosity (IV):";
+  if (c === "PVC") return "K-Value:";
+  if (c === "MASTERBATCH") return "Carrier & Dosage:";
+  return "MFR / Flow:";
+}
+
 export function MobileCustomerJourney({
   initialCategory = "",
   initialBrand = "",
@@ -134,6 +160,18 @@ export function MobileCustomerJourney({
   );
   const [mobileSearch, setMobileSearch] = useState<string>("");
   const [activeTds, setActiveTds] = useState<PolymerGrade | null>(null);
+  const [brandsList, setBrandsList] = useState(ALL_MANUFACTURER_BRANDS);
+
+  useEffect(() => {
+    fetch("/api/manufacturers", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.manufacturers) && data.manufacturers.length > 0) {
+          setBrandsList(data.manufacturers);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Sync with incoming props if they change
   useEffect(() => {
@@ -172,7 +210,7 @@ export function MobileCustomerJourney({
   // Filter brands available for the selected category
   const availableBrandsForCategory = useMemo(() => {
     if (!selectedCategory) {
-      return ALL_MANUFACTURER_BRANDS;
+      return brandsList;
     }
 
     // Brands that have grades in this category
@@ -183,14 +221,14 @@ export function MobileCustomerJourney({
       }
     });
 
-    const matching = ALL_MANUFACTURER_BRANDS.filter(
+    const matching = brandsList.filter(
       (b) =>
         brandNamesWithGrades.has(b.name.toLowerCase()) ||
         b.categories.some((c) => c.toUpperCase() === selectedCategory)
     );
 
-    return matching.length > 0 ? matching : ALL_MANUFACTURER_BRANDS;
-  }, [selectedCategory, gradesList]);
+    return matching.length > 0 ? matching : brandsList;
+  }, [selectedCategory, gradesList, brandsList]);
 
   // Filter grades matching selected brand and category (or search)
   const finalGrades = useMemo(() => {
@@ -581,7 +619,7 @@ export function MobileCustomerJourney({
           ) : (
             <div className="space-y-3">
               {finalGrades.map((g) => {
-                const enquiryUrl = `/enquiry?product=${g.category.toLowerCase()}&grade=${encodeURIComponent(
+                const enquiryUrl = `/enquiry?product=${getMobileProductSlug(g.category)}&grade=${encodeURIComponent(
                   g.grade
                 )}&brand=${encodeURIComponent(g.brand)}&origin=${encodeURIComponent(
                   g.origin
@@ -622,13 +660,7 @@ export function MobileCustomerJourney({
                       <div className="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-100 rounded-lg p-2.5 mb-2.5 text-[11px]">
                         <div>
                           <span className="text-gray-400 block text-[9px] uppercase font-bold">
-                            {g.category === "PET"
-                              ? "Intrinsic Viscosity (IV):"
-                              : g.category === "PVC"
-                              ? "K-Value:"
-                              : g.category === "Masterbatch"
-                              ? "Carrier & Dosage:"
-                              : "MFR / Flow:"}
+                            {getFlowLabel(g.category)}
                           </span>
                           <span className="font-mono font-bold text-gray-800">
                             {g.mfi}
@@ -642,6 +674,23 @@ export function MobileCustomerJourney({
                             {g.density}
                           </span>
                         </div>
+                        {g.vaContent && (
+                          <div className="col-span-2 pt-1 border-t border-slate-200/70 flex justify-between text-[10px]">
+                            <span className="text-gray-400 font-bold uppercase">VA Content:</span>
+                            <span className="font-mono font-semibold text-amber-700">{g.vaContent}</span>
+                          </div>
+                        )}
+                        {(g.impactStrength || g.flexuralModulus) && (
+                          <div className="col-span-2 pt-1 border-t border-slate-200/70 text-[10px] text-slate-600">
+                            {g.impactStrength && <div><strong>Impact:</strong> {g.impactStrength}</div>}
+                            {g.flexuralModulus && <div><strong>Flexural:</strong> {g.flexuralModulus}</div>}
+                          </div>
+                        )}
+                        {g.carrierResin && (
+                          <div className="col-span-2 pt-1 border-t border-slate-200/70 text-[10px] text-indigo-700">
+                            <strong>Carrier:</strong> {g.carrierResin}{g.recommendedDosage ? ` · Dosage: ${g.recommendedDosage}` : ""}
+                          </div>
+                        )}
                       </div>
 
                       {/* Application */}
@@ -712,8 +761,13 @@ export function MobileCustomerJourney({
             <p className="text-xs text-gray-500 mt-1">{activeTds.subCategory}</p>
 
             <div className="mt-3 space-y-1.5 text-xs text-gray-700 bg-gray-50 p-3 rounded-xl border border-gray-100">
-              <p><strong>MFI:</strong> {activeTds.mfi}</p>
+              <p><strong>{getFlowLabel(activeTds.category)}</strong> {activeTds.mfi}</p>
               <p><strong>Density:</strong> {activeTds.density}</p>
+              {activeTds.vaContent && <p><strong>VA Content:</strong> {activeTds.vaContent}</p>}
+              {activeTds.impactStrength && <p><strong>Impact Strength:</strong> {activeTds.impactStrength}</p>}
+              {activeTds.flexuralModulus && <p><strong>Flexural Modulus:</strong> {activeTds.flexuralModulus}</p>}
+              {activeTds.carrierResin && <p><strong>Carrier Resin:</strong> {activeTds.carrierResin}</p>}
+              {activeTds.recommendedDosage && <p><strong>Dosage:</strong> {activeTds.recommendedDosage}</p>}
               <p><strong>Origin:</strong> {activeTds.origin}</p>
               <p><strong>Application:</strong> {activeTds.application}</p>
             </div>
@@ -730,7 +784,7 @@ export function MobileCustomerJourney({
                 </a>
               ) : null}
               <Link
-                href={`/enquiry?product=${activeTds.category.toLowerCase()}&grade=${encodeURIComponent(
+                href={`/enquiry?product=${getMobileProductSlug(activeTds.category)}&grade=${encodeURIComponent(
                   activeTds.grade
                 )}&brand=${encodeURIComponent(activeTds.brand)}`}
                 className="flex-1 py-2 rounded-xl bg-primary text-white text-xs font-bold text-center"

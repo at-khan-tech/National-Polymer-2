@@ -48,8 +48,10 @@ import type { AdminEnquiry, AdminOrder, ContentCategory, EnquiryStatus, OrderSta
 import { ImageUploadField } from "@/components/ImageUploadField";
 import { BulkUploadModal } from "./BulkUploadModal";
 import { ExhibitionsManager } from "./ExhibitionsManager";
+import { ManufacturersManager } from "./ManufacturersManager";
+import { AnalyticsSummaryPanel } from "./AnalyticsSummaryPanel";
 
-type View = "dashboard" | "blogs" | "products" | "grades" | "categories" | "orders" | "enquiries" | "exhibitions" | "settings";
+type View = "dashboard" | "blogs" | "products" | "grades" | "manufacturers" | "categories" | "orders" | "enquiries" | "exhibitions" | "settings";
 type Notice = { type: "success" | "error"; message: string } | null;
 type BlogEditor = {
   title: string;
@@ -88,6 +90,7 @@ const navigation: { id: View; label: string; icon: typeof LayoutDashboard }[] = 
   { id: "enquiries", label: "RFQs & Inquiries", icon: Inbox },
   { id: "products", label: "Products", icon: Package },
   { id: "grades", label: "Grades", icon: Layers },
+  { id: "manufacturers", label: "Manufacturers", icon: Building2 },
   { id: "exhibitions", label: "Trade Shows", icon: Award },
   { id: "blogs", label: "Blogs", icon: BookOpen },
   { id: "categories", label: "Categories", icon: Boxes },
@@ -1026,6 +1029,7 @@ export default function AdminPanelPage() {
                       { label: "Review RFQs & Inquiries", icon: Inbox, view: "enquiries" as View },
                       { label: "Bulk Upload Catalog (.xlsx)", icon: Upload, isBulkUpload: true },
                       { label: "Manage polymer grades", icon: Layers, view: "grades" as View },
+                      { label: "Manage Manufacturers", icon: Building2, view: "manufacturers" as View },
                       { label: "Manage Trade Shows & Gallery", icon: Award, view: "exhibitions" as View },
                       { label: "Write a new blog post", icon: BookOpen, view: "blogs" as View },
                       { label: "Add a product", icon: Package, view: "products" as View },
@@ -1059,6 +1063,7 @@ export default function AdminPanelPage() {
                   </div>
                 </section>
               </div>
+              <AnalyticsSummaryPanel grades={grades} enquiries={enquiries} orders={orders} />
             </div>
           ) : null}
 
@@ -1822,6 +1827,10 @@ export default function AdminPanelPage() {
                 </div>
               )}
             </div>
+          ) : null}
+
+          {!isLoading && activeView === "manufacturers" ? (
+            <ManufacturersManager grades={grades} onUpdated={() => void loadData()} />
           ) : null}
 
           {!isLoading && activeView === "exhibitions" ? (

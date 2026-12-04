@@ -4,26 +4,26 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icons";
-import { getAllProducts, getAllGrades } from "@/lib/content-store";
+import { getAllProducts, getAllGrades, getAllManufacturers } from "@/lib/content-store";
 import { GradeCatalogExplorer } from "@/components/GradeCatalogExplorer";
-import { ALL_MANUFACTURER_BRANDS } from "@/data/gradesCatalog";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
-  const [products, allGrades] = await Promise.all([
+  const [products, allGrades, manufacturers] = await Promise.all([
     getAllProducts(),
     getAllGrades(),
+    getAllManufacturers(),
   ]);
 
-  // Combine default major brands with all distinct brands from live grades
+  // Combine managed manufacturers with all distinct brands from live grades
   const distinctBrands = (() => {
     const brandMap = new Map<
       string,
-      { id: string; name: string; origin: string; logoUrl?: string; categories: string[] }
+      { id: string; name: string; origin: string; hqOrigin?: string; productionOrigin?: string; logoUrl?: string; categories: string[] }
     >();
-    ALL_MANUFACTURER_BRANDS.forEach((mb) => {
-      brandMap.set(mb.name.toLowerCase(), { ...mb });
+    manufacturers.forEach((mb) => {
+      brandMap.set(mb.name.toLowerCase(), { ...mb, categories: [...mb.categories] });
     });
     allGrades.forEach((g) => {
       if (!g.brand) return;
@@ -158,10 +158,18 @@ export default async function ProductsPage() {
                       <span className="font-extrabold text-sm sm:text-[15px] text-navy group-hover:text-primary transition-colors leading-tight">
                         {brand.name}
                       </span>
-                      <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-gray-100 group-hover:bg-primary/10 group-hover:text-primary text-gray-500 px-1.5 py-0.5 rounded-md transition-colors">
-                        {brand.origin.split("/")[0].trim()}
+                      <span
+                        title={brand.hqOrigin ? `Production: ${brand.productionOrigin || brand.origin} | HQ: ${brand.hqOrigin}` : undefined}
+                        className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-gray-100 group-hover:bg-primary/10 group-hover:text-primary text-gray-500 px-1.5 py-0.5 rounded-md transition-colors text-right max-w-[115px] truncate"
+                      >
+                        {(brand.productionOrigin || brand.origin).split("(")[0].trim()}
                       </span>
                     </div>
+                    {brand.hqOrigin && (
+                      <p className="text-[9.5px] text-gray-400 leading-tight mb-0.5">
+                        HQ: {brand.hqOrigin}
+                      </p>
+                    )}
                     <p className="text-[10px] sm:text-[11px] text-gray-400 line-clamp-1 leading-relaxed">
                       {brand.categories.join(" · ")}
                     </p>

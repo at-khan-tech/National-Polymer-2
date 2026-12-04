@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "./Icons";
@@ -150,6 +150,19 @@ const TripletUnit: React.FC<TripletUnitProps> = ({ brands }) => {
 };
 
 export const SuppliersSection: React.FC = () => {
+  const [marqueeBrands, setMarqueeBrands] = useState<BrandInfo[]>(ALL_MANUFACTURER_BRANDS);
+
+  useEffect(() => {
+    fetch("/api/manufacturers", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.manufacturers) && data.manufacturers.length > 0) {
+          setMarqueeBrands(data.manufacturers);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // 9 Brands split into 3 Triplet Units matching user's reference diagram
   const group1Brands: [BrandInfo, BrandInfo, BrandInfo] = [
     MAJOR_BRANDS[1], // SABIC (Hex 1)
@@ -265,7 +278,7 @@ export const SuppliersSection: React.FC = () => {
           {/* Continuous Infinite Smooth Auto-Scrolling Marquee Slider - Official Brand Logos Only */}
           <div className="relative w-full overflow-hidden py-4 sm:py-6 before:pointer-events-none before:absolute before:left-0 before:top-0 before:z-10 before:h-full before:w-12 sm:before:w-32 before:bg-gradient-to-r before:from-white before:to-transparent after:pointer-events-none after:absolute after:right-0 after:top-0 after:z-10 after:h-full after:w-12 sm:after:w-32 after:bg-gradient-to-l after:from-white after:to-transparent">
             <div className="animate-marquee-left flex items-center gap-4 sm:gap-6">
-              {[...ALL_MANUFACTURER_BRANDS, ...ALL_MANUFACTURER_BRANDS].map((brand, idx) => (
+              {[...marqueeBrands, ...marqueeBrands].map((brand, idx) => (
                 <Link
                   key={`${brand.id}-${idx}`}
                   href={`/products?brand=${encodeURIComponent(brand.name)}#grades-explorer`}

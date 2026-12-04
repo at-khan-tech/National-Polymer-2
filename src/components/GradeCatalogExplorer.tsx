@@ -26,6 +26,24 @@ interface GradeCatalogExplorerProps {
   compact?: boolean;
 }
 
+const PRODUCT_SLUG_MAP: Record<string, string> = {
+  HDPE: "pe",
+  LDPE: "pe",
+  LLDPE: "pe",
+  PP: "pp",
+  PET: "pet",
+  PVC: "pvc",
+  PS: "ps",
+  EVA: "eva",
+  MASTERBATCH: "masterbatch-additives",
+  ENGINEERING: "engineering-plastics",
+  RECYCLED: "recycled",
+};
+
+function getProductSlug(category: string): string {
+  return PRODUCT_SLUG_MAP[category.trim().toUpperCase()] || category.trim().toLowerCase();
+}
+
 export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
   initialBrand,
   initialCategory,
@@ -48,6 +66,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
   const [gradesList, setGradesList] = useState<PolymerGrade[]>(
     initialGrades && initialGrades.length > 0 ? initialGrades : CANDIDATE_GRADES
   );
+  const [brandsCatalog, setBrandsCatalog] = useState(ALL_MANUFACTURER_BRANDS);
 
   // Sync state if URL search parameters change
   useEffect(() => {
@@ -56,7 +75,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
     if (urlSearch) setSearchQuery(urlSearch);
   }, [urlBrand, urlCategory, urlSearch]);
 
-  // Keep grades dynamic from database / API
+  // Keep grades & manufacturers dynamic from database / API
   useEffect(() => {
     fetch("/api/grades", { cache: "no-store" })
       .then((res) => res.json())
@@ -66,16 +85,25 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
         }
       })
       .catch(() => {});
+
+    fetch("/api/manufacturers", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.manufacturers) && data.manufacturers.length > 0) {
+          setBrandsCatalog(data.manufacturers);
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  // Dynamically extract all brands from live grades (seeded with MAJOR_BRANDS)
+  // Dynamically extract all brands from live grades (seeded with managed manufacturers)
   const dynamicBrands = useMemo(() => {
     const brandMap = new Map<string, { id: string; name: string; origin: string }>();
-    ALL_MANUFACTURER_BRANDS.forEach((mb) => {
+    brandsCatalog.forEach((mb) => {
       brandMap.set(mb.name.toLowerCase(), {
         id: mb.id,
         name: mb.name,
-        origin: mb.origin,
+        origin: mb.productionOrigin || mb.origin,
       });
     });
     gradesList.forEach((g) => {
@@ -187,23 +215,42 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
         return false;
       }
 
-      // Flow Property Range filter (adapts to PET IV, PVC K-Value, or MFR)
+      // Flow Property Range filter (adapts to PET IV, PVC K-Value, EVA VA%/MFR, Masterbatch Carrier, or MFR)
       if (selectedMfiRange && selectedMfiRange !== "all") {
-        const flowVal = parseNumeric(g.mfi);
-        if (flowVal === null) return false;
-        if (selectedCategory.toUpperCase() === "PET") {
-          if (selectedMfiRange === "iv-under-080" && !(flowVal < 0.8)) return false;
-          if (selectedMfiRange === "iv-080-084" && !(flowVal >= 0.8 && flowVal <= 0.84)) return false;
-          if (selectedMfiRange === "iv-over-084" && !(flowVal > 0.84)) return false;
-        } else if (selectedCategory.toUpperCase() === "PVC") {
-          if (selectedMfiRange === "k-under-60" && !(flowVal < 60)) return false;
-          if (selectedMfiRange === "k-60-68" && !(flowVal >= 60 && flowVal <= 68)) return false;
-          if (selectedMfiRange === "k-over-68" && !(flowVal > 68)) return false;
+        const catUpper = selectedCategory.toUpperCase();
+        if (catUpper === "MASTERBATCH") {
+          const carrierText = `${g.carrierResin || ""} ${g.subCategory} ${g.application} ${g.notes || ""}`.toLowerCase();
+          if (selectedMfiRange === "carrier-pe" && !/\b(pe|ldpe|lldpe|hdpe)\b/.test(carrierText)) return false;
+          if (selectedMfiRange === "carrier-pp" && !/\bpp\b/.test(carrierText)) return false;
+          if (selectedMfiRange === "carrier-universal" && !carrierText.includes("universal")) return false;
+        } else if (catUpper === "EVA" && selectedMfiRange.startsWith("va-")) {
+          const vaNum = parseNumeric(g.vaContent);
+          if (vaNum === null) return false;
+          if (selectedMfiRange === "va-lte-18" && !(vaNum <= 18)) return false;
+          if (selectedMfiRange === "va-gt-18" && !(vaNum > 18)) return false;
+        } else if (catUpper === "PP" && selectedMfiRange === "impact-specs") {
+          const isImpact =
+            g.subCategory.toLowerCase().includes("impact") ||
+            Boolean(g.impactStrength) ||
+            Boolean(g.flexuralModulus);
+          if (!isImpact) return false;
         } else {
-          if (selectedMfiRange === "under-1" && !(flowVal < 1.0)) return false;
-          if (selectedMfiRange === "1-5" && !(flowVal >= 1.0 && flowVal <= 5.0)) return false;
-          if (selectedMfiRange === "5-20" && !(flowVal > 5.0 && flowVal <= 20.0)) return false;
-          if (selectedMfiRange === "over-20" && !(flowVal > 20.0)) return false;
+          const flowVal = parseNumeric(g.mfi);
+          if (flowVal === null) return false;
+          if (catUpper === "PET") {
+            if (selectedMfiRange === "iv-under-080" && !(flowVal < 0.8)) return false;
+            if (selectedMfiRange === "iv-080-084" && !(flowVal >= 0.8 && flowVal <= 0.84)) return false;
+            if (selectedMfiRange === "iv-over-084" && !(flowVal > 0.84)) return false;
+          } else if (catUpper === "PVC") {
+            if (selectedMfiRange === "k-under-60" && !(flowVal < 60)) return false;
+            if (selectedMfiRange === "k-60-68" && !(flowVal >= 60 && flowVal <= 68)) return false;
+            if (selectedMfiRange === "k-over-68" && !(flowVal > 68)) return false;
+          } else {
+            if (selectedMfiRange === "under-1" && !(flowVal < 1.0)) return false;
+            if (selectedMfiRange === "1-5" && !(flowVal >= 1.0 && flowVal <= 5.0)) return false;
+            if (selectedMfiRange === "5-20" && !(flowVal > 5.0 && flowVal <= 20.0)) return false;
+            if (selectedMfiRange === "over-20" && !(flowVal > 20.0)) return false;
+          }
         }
       }
 
@@ -311,6 +358,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                 onChange={(e) => {
                   setSelectedCategory(e.target.value === "all" ? "" : e.target.value);
                   setSelectedMfiRange("all");
+                  setSelectedDensityRange("all");
                 }}
                 className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition font-medium"
               >
@@ -374,6 +422,21 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                     <option value="k-60-68">K65 – K68 (Pipes / Profiles)</option>
                     <option value="k-over-68">K70+ (Cable / Flexible)</option>
                   </>
+                ) : selectedCategory.toUpperCase() === "EVA" ? (
+                  <>
+                    <option value="all">All VA% &amp; Flow Rates</option>
+                    <option value="va-lte-18">&le; 18% VA Content (Film / Adhesives / Solar)</option>
+                    <option value="va-gt-18">&gt; 18% VA Content (28% High-VA / Foaming)</option>
+                    <option value="1-5">MFR 1.0 – 5.0 g/10 min</option>
+                    <option value="5-20">MFR 5.0 – 20.0 g/10 min</option>
+                  </>
+                ) : selectedCategory.toUpperCase() === "MASTERBATCH" ? (
+                  <>
+                    <option value="all">All Carrier Resins &amp; Dosages</option>
+                    <option value="carrier-pe">PE Carrier (LDPE / LLDPE / HDPE)</option>
+                    <option value="carrier-pp">PP Carrier (Homopolymer / Copolymer)</option>
+                    <option value="carrier-universal">Universal Carrier (Multi-Resin)</option>
+                  </>
                 ) : (
                   <>
                     <option value="all">All Flow Rates</option>
@@ -381,6 +444,9 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                     <option value="1-5">1.0 – 5.0 (Film / Raffia / Tape)</option>
                     <option value="5-20">5.0 – 20.0 (Standard Injection)</option>
                     <option value="over-20">&gt; 20.0 (High Flow / Thin-wall)</option>
+                    {selectedCategory.toUpperCase() === "PP" && (
+                      <option value="impact-specs">Impact Copolymer / Impact &amp; Modulus Verified</option>
+                    )}
                   </>
                 )}
               </select>
@@ -465,21 +531,49 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
       {/* ─── DESKTOP CATALOG VIEW (>= md) ─── */}
       <div className="hidden md:block">
         {filteredGrades.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 sm:p-12 text-center">
-            <svg className="w-10 h-10 sm:w-12 sm:h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <h3 className="text-base font-semibold text-gray-900">No matching polymer grades found</h3>
-            <p className="mt-1 text-xs text-gray-500 max-w-sm mx-auto">
-              Try adjusting your search terms or clearing brand/application filters. You can also request a custom grade quote.
-            </p>
-            <Link
-              href="/enquiry"
-              className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-darker transition shadow-xs"
-            >
-              Request Custom Grade Quote
-            </Link>
-          </div>
+          selectedCategory.toUpperCase() === "MASTERBATCH" ? (
+            <div className="bg-white rounded-2xl border border-orange-200 p-8 sm:p-10 text-center">
+              <span className="inline-block px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-[10px] font-bold uppercase tracking-wider text-primary mb-3">
+                Custom Compounded Masterbatch &amp; Additives
+              </span>
+              <h3 className="text-base sm:text-lg font-bold text-gray-900">
+                Carrier-Matched White, Black, Color &amp; UV Masterbatch
+              </h3>
+              <p className="mt-1.5 text-xs sm:text-sm text-gray-600 max-w-xl mx-auto">
+                Masterbatch lots are supplied directly against your required carrier resin (PE / PP / Universal), active additive loading %, and let-down dosage ratio.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  href="/products/masterbatch-additives"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gray-200 text-xs font-semibold text-navy hover:border-primary hover:text-primary transition"
+                >
+                  View Masterbatch Specs
+                </Link>
+                <Link
+                  href="/enquiry?product=masterbatch-additives&grade=Custom%20Masterbatch%20Spec"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-darker transition shadow-xs"
+                >
+                  Request Custom Masterbatch Quote
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-gray-200 p-8 sm:p-12 text-center">
+              <svg className="w-10 h-10 sm:w-12 sm:h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h3 className="text-base font-semibold text-gray-900">No matching polymer grades found</h3>
+              <p className="mt-1 text-xs text-gray-500 max-w-sm mx-auto">
+                Try adjusting your search terms or clearing brand/application filters. You can also request a custom grade quote.
+              </p>
+              <Link
+                href="/enquiry"
+                className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg hover:bg-primary-darker transition shadow-xs"
+              >
+                Request Custom Grade Quote
+              </Link>
+            </div>
+          )
         ) : (
           /* DESKTOP TABLE VIEW */
           <div className="w-full overflow-x-auto xl:overflow-x-visible rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -516,7 +610,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
               </thead>
               <tbody className="divide-y divide-gray-100 text-xs sm:text-sm">
                 {filteredGrades.map((g) => {
-                  const enquiryUrl = `/enquiry?product=${g.category.toLowerCase()}&grade=${encodeURIComponent(
+                  const enquiryUrl = `/enquiry?product=${getProductSlug(g.category)}&grade=${encodeURIComponent(
                     g.grade
                   )}&brand=${encodeURIComponent(g.brand)}&origin=${encodeURIComponent(
                     g.origin
@@ -563,15 +657,35 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
 
                       {/* Flow Property / IV / K-Value */}
                       <td className="py-3 px-3 sm:px-4">
-                        {g.mfi === "Technical Verification Pending" ? (
-                          <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10.5px] font-medium text-amber-800">
-                            Verification Pending
-                          </span>
-                        ) : (
-                          <span className="font-mono text-gray-700 text-xs">
-                            {g.mfi}
-                          </span>
-                        )}
+                        <div className="flex flex-col gap-0.5">
+                          {g.mfi === "Technical Verification Pending" ? (
+                            <span className="inline-block w-fit px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10.5px] font-medium text-amber-800">
+                              Verification Pending
+                            </span>
+                          ) : (
+                            <span className="font-mono text-gray-700 text-xs">
+                              {g.mfi}
+                            </span>
+                          )}
+                          {g.vaContent && (
+                            <span className="text-[10px] font-semibold text-amber-700">
+                              VA: {g.vaContent}
+                            </span>
+                          )}
+                          {g.carrierResin && (
+                            <span className="text-[10px] font-semibold text-indigo-700">
+                              Carrier: {g.carrierResin}{g.recommendedDosage ? ` · ${g.recommendedDosage}` : ""}
+                            </span>
+                          )}
+                          {(g.impactStrength || g.flexuralModulus) && (
+                            <span
+                              className="text-[10px] text-slate-500 truncate max-w-[160px]"
+                              title={[g.impactStrength, g.flexuralModulus].filter(Boolean).join(" | ")}
+                            >
+                              {g.impactStrength ? `Impact: ${g.impactStrength}` : `Modulus: ${g.flexuralModulus}`}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Density */}
@@ -842,7 +956,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <TdsDownloadButton grade={activeTdsGrade} variant="outline" />
                 <Link
-                  href={`/enquiry?product=${activeTdsGrade.category.toLowerCase()}&grade=${encodeURIComponent(
+                  href={`/enquiry?product=${getProductSlug(activeTdsGrade.category)}&grade=${encodeURIComponent(
                     activeTdsGrade.grade
                   )}&brand=${encodeURIComponent(activeTdsGrade.brand)}&origin=${encodeURIComponent(
                     activeTdsGrade.origin

@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 
 import { BLOGS_DATA, type BlogPost } from "@/data/blogsData";
 import { PRODUCTS_DATA, type ProductDetail } from "@/data/productsData";
-import { CANDIDATE_GRADES, type PolymerGrade } from "@/data/gradesCatalog";
+import { ALL_MANUFACTURER_BRANDS, CANDIDATE_GRADES, type BrandInfo, type PolymerGrade } from "@/data/gradesCatalog";
 import { INITIAL_EXHIBITIONS, type TradeShowEvent } from "@/data/exhibitionsData";
 import type { CategoryType, OrderStatus } from "@/lib/database.types";
 import { getSupabaseAdmin, throwIfDatabaseError } from "@/lib/supabase";
 
-export type { PolymerGrade, TradeShowEvent };
+export type { BrandInfo, PolymerGrade, TradeShowEvent };
 
 export interface ContentCategory {
   id: string;
@@ -1088,5 +1088,118 @@ export async function deleteExhibition(id: string): Promise<boolean> {
   const filtered = existing.filter((e) => e.id !== id);
   if (filtered.length === existing.length) return false;
   await saveAllExhibitions(filtered);
+  return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MANUFACTURERS & BRAND DIRECTORY STORAGE
+// ─────────────────────────────────────────────────────────────────────────────
+
+const MANUFACTURERS_STORAGE_PATH = "catalog/manufacturers.json";
+
+function normalizeManufacturer(raw: any): BrandInfo {
+  const categories = Array.isArray(raw.categories)
+    ? raw.categories.map((c: unknown) => String(c).trim()).filter(Boolean)
+    : typeof raw.categories === "string"
+    ? raw.categories.split(",").map((c: string) => c.trim()).filter(Boolean)
+    : [];
+
+  return {
+    id: String(raw.id || "").trim(),
+    name: String(raw.name || "").trim(),
+    fullName: String(raw.fullName || raw.name || "").trim(),
+    origin: String(raw.origin || raw.productionOrigin || "International").trim(),
+    hqOrigin: raw.hqOrigin ? String(raw.hqOrigin).trim() : undefined,
+    productionOrigin: raw.productionOrigin ? String(raw.productionOrigin).trim() : undefined,
+    categories,
+    status: String(raw.status || "Refinery verified").trim(),
+    description: String(raw.description || "").trim(),
+    logoUrl: String(raw.logoUrl || "/images/logobg.png").trim(),
+  };
+}
+
+export async function getAllManufacturers(): Promise<BrandInfo[]> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.storage
+      .from("uploads")
+      .download(MANUFACTURERS_STORAGE_PATH);
+
+    if (error || !data) {
+      return ALL_MANUFACTURER_BRANDS;
+    }
+
+    const parsed = JSON.parse(await data.text());
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map(normalizeManufacturer);
+    }
+    return ALL_MANUFACTURER_BRANDS;
+  } catch {
+    return ALL_MANUFACTURER_BRANDS;
+  }
+}
+
+export async function saveAllManufacturers(manufacturers: BrandInfo[]): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  const { error } = await supabase.storage
+    .from("uploads")
+    .upload(MANUFACTURERS_STORAGE_PATH, Buffer.from(JSON.stringify(manufacturers, null, 2)), {
+      contentType: "application/json",
+      upsert: true,
+    });
+  if (error) {
+    throw new Error(`Failed to save manufacturers to Supabase: ${error.message}`);
+  }
+}
+
+export async function createManufacturer(
+  input: Omit<BrandInfo, "id"> & { id?: string }
+): Promise<BrandInfo> {
+  const name = input.name?.trim();
+  const fullName = input.fullName?.trim() || name;
+  if (!name) throw new Error("Manufacturer short name is required.");
+
+  const existing = await getAllManufacturers();
+  const id = input.id?.trim() || toSlug(name);
+
+  if (existing.some((m) => m.id.toLowerCase() === id.toLowerCase() || m.name.toLowerCase() === name.toLowerCase())) {
+    throw new Error(`Manufacturer "${name}" already exists.`);
+  }
+
+  const created = normalizeManufacturer({
+    ...input,
+    id,
+    name,
+    fullName,
+  });
+
+  await saveAllManufacturers([...existing, created]);
+  return created;
+}
+
+export async function updateManufacturer(
+  id: string,
+  updates: Partial<BrandInfo>
+): Promise<BrandInfo | null> {
+  const existing = await getAllManufacturers();
+  const index = existing.findIndex((m) => m.id.toLowerCase() === id.toLowerCase());
+  if (index === -1) return null;
+
+  const updated = normalizeManufacturer({
+    ...existing[index],
+    ...updates,
+    id: existing[index].id,
+  });
+
+  existing[index] = updated;
+  await saveAllManufacturers(existing);
+  return updated;
+}
+
+export async function deleteManufacturer(id: string): Promise<boolean> {
+  const existing = await getAllManufacturers();
+  const filtered = existing.filter((m) => m.id.toLowerCase() !== id.toLowerCase());
+  if (filtered.length === existing.length) return false;
+  await saveAllManufacturers(filtered);
   return true;
 }
