@@ -427,25 +427,25 @@ export const GlobalTradingMapSection: React.FC = () => {
       className="mt-16 w-full rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 lg:p-10 shadow-sm"
     >
       {/* ─── HEADER ─── */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-slate-200/80">
-        <div className="space-y-1.5">
+      <div className="flex flex-col gap-5 pb-6 border-b border-slate-200/80 no-justify text-left">
+        <div className="space-y-2 max-w-3xl">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-blue-600 animate-pulse shrink-0" />
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
               Global Supply &amp; Distribution Network
             </span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
             International Trade Corridors &amp; Expansion Markets
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
-            Coordinating containerized polymer trade with direct shipments from world-class refiners straight to customer destination discharge ports
-            across <strong className="text-slate-900 font-bold">40+ international countries</strong>, commercially managed and underwritten via our Dubai headquarters.
+          <p className="no-justify text-left text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Coordinating containerized polymer trade with direct shipments from world-class refiners straight to customer destination discharge ports across{" "}
+            <strong className="text-slate-900 font-bold">40+ international countries</strong>, commercially managed and underwritten via our Dubai headquarters.
           </p>
         </div>
 
         {/* Legend Box */}
-        <div className="shrink-0 bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs">
+        <div className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 sm:px-4 sm:py-3 shadow-xs">
           <MapLegend />
         </div>
       </div>
