@@ -97,8 +97,8 @@ export default async function ProductsPage() {
                 { label: "Manufacturer Brands", value: `${distinctBrands.length}` },
                 { label: "Export Destinations", value: "40+" },
                 {
-                  label: "Verified Sourcing Grades",
-                  value: `${allGrades.filter((g) => g.status === "Verified").length} / ${allGrades.length}`,
+                  label: "Published Sourcing Grades",
+                  value: `${allGrades.length} (${allGrades.filter((g) => g.status === "Verified").length} Verified)`,
                 },
               ].map((s) => (
                 <div
@@ -228,7 +228,7 @@ export default async function ProductsPage() {
                 .map((product) => {
                 const familyGradesCount = allGrades.filter((g) => {
                   if (product.slug === "pp") return g.category === "PP";
-                  if (product.slug === "pe") return ["HDPE", "LDPE", "LLDPE"].includes(g.category);
+                  if (product.slug === "pe") return ["HDPE", "MDPE", "LDPE", "LLDPE"].includes(g.category);
                   if (product.slug === "pvc") return g.category === "PVC";
                   if (product.slug === "pet") return g.category === "PET";
                   if (product.slug === "ps") return g.category === "PS";

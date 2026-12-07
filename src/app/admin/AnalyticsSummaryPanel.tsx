@@ -20,12 +20,15 @@ export function AnalyticsSummaryPanel({
   const gscConfigured = Boolean(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION);
 
   const catalogStats = useMemo(() => {
-    const verified = grades.filter((g) => g.status === "Verified").length;
-    const pending = grades.filter((g) => g.status !== "Verified").length;
-    const pdfs = grades.filter(
+    const published = grades.filter((g) => g.published !== false);
+    const archived = grades.length - published.length;
+    const verified = published.filter((g) => g.status === "Verified").length;
+    const partial = published.filter((g) => g.status === "Partially Verified").length;
+    const pending = published.filter((g) => g.status === "Pending").length;
+    const pdfs = published.filter(
       (g) => g.tdsStatus === "available" && g.tdsUrl && (g.tdsUrl.startsWith("http") || g.tdsUrl.endsWith(".pdf"))
     ).length;
-    return { total: grades.length, verified, pending, pdfs };
+    return { total: grades.length, publishedCount: published.length, archived, verified, partial, pending, pdfs };
   }, [grades]);
 
   const monthlyPerformance = useMemo(() => {
@@ -83,9 +86,11 @@ export function AnalyticsSummaryPanel({
       ),
       "",
       ["Catalog Metric", "Count"].join(","),
-      ["Total Grades", catalogStats.total].join(","),
+      ["Total Grades (incl. Archived)", catalogStats.total].join(","),
+      ["Published Grades", catalogStats.publishedCount].join(","),
       ["Verified Grades", catalogStats.verified].join(","),
-      ["Technical Verification Pending", catalogStats.pending].join(","),
+      ["Partially Verified Grades", catalogStats.partial].join(","),
+      ["Archived / Internal Only", catalogStats.archived].join(","),
       ["Direct Official TDS PDFs", catalogStats.pdfs].join(","),
     ];
 
@@ -208,10 +213,10 @@ export function AnalyticsSummaryPanel({
             <CheckCircle2 size={14} className="text-emerald-600" />
           </div>
           <p className="mt-1 text-xs font-bold text-slate-900">
-            {catalogStats.verified} Verified · {catalogStats.pending} Pending
+            {catalogStats.publishedCount} Live ({catalogStats.verified} Verified · {catalogStats.partial} Field-Level)
           </p>
           <p className="mt-1 text-[11px] text-emerald-800">
-            {catalogStats.pdfs} direct PDF TDS links live
+            {catalogStats.pdfs} PDFs live · {catalogStats.archived} Archived internally
           </p>
         </div>
       </div>

@@ -80,7 +80,8 @@ type GradeFormData = {
   density: string;
   application: string;
   availability: string;
-  status: "Verified" | "Pending";
+  status: "Verified" | "Partially Verified" | "Pending";
+  published: boolean;
   tdsUrl: string;
   notes: string;
 };
@@ -116,8 +117,9 @@ const initialGrade: GradeFormData = {
   mfi: "",
   density: "",
   application: "",
-  availability: "Available on request",
+  availability: "Available on enquiry, subject to producer allocation.",
   status: "Verified",
+  published: true,
   tdsUrl: "",
   notes: "",
 };
@@ -265,7 +267,7 @@ export default function AdminPanelPage() {
         fetch("/api/products", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load products.")),
         fetch("/api/admin/categories", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load categories.")),
         fetch("/api/admin/orders", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load orders.")),
-        fetch("/api/grades", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load grades.")).catch(() => ({ grades: [] })),
+        fetch("/api/admin/grades", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load grades.")).catch(() => ({ grades: [] })),
         fetch("/api/admin/enquiries", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load enquiries.")).catch(() => ({ enquiries: [] })),
         fetch("/api/settings", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load settings.")).catch(() => ({ settings: { blogsEnabled: false } })),
       ]);
@@ -383,7 +385,7 @@ export default function AdminPanelPage() {
     return products.filter((product) => !query || [product.name, product.category, product.tagline].some((value) => value.toLowerCase().includes(query)));
   }, [products, search]);
   const allAvailableCategories = useMemo(() => {
-    const defaultCats = ["PP", "HDPE", "LDPE", "LLDPE", "PVC", "EVA", "Recycled", "Engineering"];
+    const defaultCats = ["PP", "HDPE", "MDPE", "LDPE", "LLDPE", "PVC", "PET", "PS", "EVA", "Recycled", "Engineering"];
     const set = new Set(defaultCats);
     categories.forEach((c) => {
       if (c.name) set.add(c.name.trim());
@@ -648,6 +650,7 @@ export default function AdminPanelPage() {
       application: g.application,
       availability: g.availability,
       status: g.status,
+      published: g.published !== false,
       tdsUrl: g.tdsUrl || "",
       notes: g.notes || "",
     });
@@ -1427,15 +1430,24 @@ export default function AdminPanelPage() {
 
                             {/* Status */}
                             <td className="px-4 py-3.5">
-                              <span
-                                className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                  g.status === "Verified"
-                                    ? "bg-emerald-50 text-emerald-700"
-                                    : "bg-amber-50 text-amber-700"
-                                }`}
-                              >
-                                {g.status}
-                              </span>
+                              <div className="flex flex-col items-start gap-1">
+                                <span
+                                  className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                    g.status === "Verified"
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : g.status === "Partially Verified"
+                                      ? "bg-sky-50 text-sky-700"
+                                      : "bg-amber-50 text-amber-700"
+                                  }`}
+                                >
+                                  {g.status}
+                                </span>
+                                {g.published === false && (
+                                  <span className="inline-flex rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                                    Archived / Hidden
+                                  </span>
+                                )}
+                              </div>
                             </td>
 
                             {/* Actions */}
@@ -1717,14 +1729,28 @@ export default function AdminPanelPage() {
                             onChange={(e) =>
                               setGradeForm((c) => ({
                                 ...c,
-                                status: e.target.value as "Verified" | "Pending",
+                                status: e.target.value as "Verified" | "Partially Verified" | "Pending",
                               }))
                             }
                           >
-                            <option value="Verified">Verified (Public &amp; Searchable)</option>
-                            <option value="Pending">Pending Review</option>
+                            <option value="Verified">Verified (Manufacturer Confirmed)</option>
+                            <option value="Partially Verified">Partially Verified (On Enquiry)</option>
+                            <option value="Pending">Pending / Internal Archive</option>
                           </select>
                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <input
+                          id="grade-published"
+                          type="checkbox"
+                          checked={gradeForm.published}
+                          onChange={(e) => setGradeForm((c) => ({ ...c, published: e.target.checked }))}
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                        />
+                        <label htmlFor="grade-published" className="text-xs font-medium text-slate-700 cursor-pointer">
+                          Published on customer-facing website (uncheck to keep archived internally)
+                        </label>
                       </div>
 
                       <div>

@@ -727,9 +727,11 @@ function mapGradeToRow(g: PolymerGrade) {
     mfi: g.mfi,
     density: g.density,
     flow_property_type: g.flowPropertyType || (g.category === "PET" ? "IV" : g.category === "PVC" ? "K-Value" : "MFR"),
-    packaging: g.packaging || (g.category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
-    payment_terms: g.paymentTerms || "LC 30-90 days / TT on commercial terms",
-    availability: g.availability || "Availability on request",
+    packaging: g.packaging || "Manufacturer-standard packaging, confirmed at quotation.",
+    payment_terms:
+      g.paymentTerms ||
+      "TT 30% advance / 70% against shipping documents; LC at sight or 30–90 days; Open Account up to 90 days (subject to credit approval)",
+    availability: g.availability || "Available on enquiry, subject to producer allocation.",
     status: g.status === "Verified" ? "Verified" : "Pending",
     tds_status: g.tdsStatus || (g.status === "Pending" ? "pending" : g.tdsUrl?.startsWith("http") ? "available" : "request"),
     tds_url: g.tdsUrl || null,
@@ -746,7 +748,12 @@ function mapGradeToRow(g: PolymerGrade) {
 }
 
 function normalizeGrade(raw: any): PolymerGrade {
-  const status: "Verified" | "Pending" = raw.status === "Verified" ? "Verified" : "Pending";
+  const status: "Verified" | "Partially Verified" | "Pending" =
+    raw.status === "Verified"
+      ? "Verified"
+      : raw.status === "Partially Verified"
+      ? "Partially Verified"
+      : "Pending";
   const tdsUrl = raw.tds_url || raw.tdsUrl || undefined;
   const category = raw.category;
   return {
@@ -756,11 +763,13 @@ function normalizeGrade(raw: any): PolymerGrade {
     category,
     subCategory: raw.sub_category || raw.subCategory,
     grade: raw.grade,
+    officialGradeName: raw.official_grade_name || raw.officialGradeName || undefined,
     application: raw.application,
     mfi: raw.mfi,
     density: raw.density,
-    availability: raw.availability || "Availability on request",
+    availability: raw.availability || "Available on enquiry, subject to producer allocation.",
     status,
+    published: raw.published !== false,
     tdsUrl,
     tdsStatus:
       raw.tds_status ||
@@ -770,8 +779,12 @@ function normalizeGrade(raw: any): PolymerGrade {
         : tdsUrl && (tdsUrl.startsWith("http") || tdsUrl.endsWith(".pdf"))
         ? "available"
         : "request"),
-    packaging: raw.packaging || (category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
-    paymentTerms: raw.payment_terms || raw.paymentTerms || "LC 30-90 days / TT on commercial terms",
+    tdsRevision: raw.tds_revision || raw.tdsRevision || undefined,
+    packaging: raw.packaging || "Manufacturer-standard packaging, confirmed at quotation.",
+    paymentTerms:
+      raw.payment_terms ||
+      raw.paymentTerms ||
+      "TT 30% advance / 70% against shipping documents; LC at sight or 30–90 days; Open Account up to 90 days (subject to credit approval)",
     flowPropertyType:
       raw.flow_property_type ||
       raw.flowPropertyType ||
@@ -779,6 +792,8 @@ function normalizeGrade(raw: any): PolymerGrade {
     vaContent: raw.va_content || raw.vaContent || undefined,
     impactStrength: raw.impact_strength || raw.impactStrength || undefined,
     flexuralModulus: raw.flexural_modulus || raw.flexuralModulus || undefined,
+    tensileModulus: raw.tensile_modulus || raw.tensileModulus || undefined,
+    tensileStrength: raw.tensile_strength || raw.tensileStrength || undefined,
     acetaldehyde: raw.acetaldehyde || raw.acetaldehyde || undefined,
     colour: raw.colour || undefined,
     carrierResin: raw.carrier_resin || raw.carrierResin || undefined,
@@ -788,14 +803,17 @@ function normalizeGrade(raw: any): PolymerGrade {
   };
 }
 
-export async function getAllGrades(): Promise<PolymerGrade[]> {
+export async function getAllGrades(options?: { includeArchived?: boolean }): Promise<PolymerGrade[]> {
   const supabase = getSupabaseAdmin();
+  const includeArchived = Boolean(options?.includeArchived);
+  const filterPublished = (list: PolymerGrade[]) =>
+    includeArchived ? list : list.filter((g) => g.published !== false);
 
   // 1. Try reading from PostgreSQL 'grades' table if it exists
   try {
     const { data, error } = await (supabase as any).from("grades").select("*").order("brand");
     if (!error && Array.isArray(data) && data.length > 0) {
-      return data.map(normalizeGrade);
+      return filterPublished(data.map(normalizeGrade));
     }
   } catch {
     // If table doesn't exist, proceed to Supabase Storage
@@ -811,7 +829,7 @@ export async function getAllGrades(): Promise<PolymerGrade[]> {
       const text = await downloadData.text();
       const parsed = JSON.parse(text);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map(normalizeGrade);
+        return filterPublished(parsed.map(normalizeGrade));
       }
     }
   } catch (err) {
@@ -819,7 +837,7 @@ export async function getAllGrades(): Promise<PolymerGrade[]> {
   }
 
   // 3. Fallback to hardcoded catalog
-  return CANDIDATE_GRADES;
+  return filterPublished(CANDIDATE_GRADES);
 }
 
 export async function getGradeById(id: string): Promise<PolymerGrade | null> {
@@ -851,6 +869,12 @@ export async function addGrade(input: Omit<PolymerGrade, "id"> & { id?: string }
   }
 
   const id = input.id?.trim() || `${toSlug(brand)}-${toSlug(grade)}`;
+  const status: "Verified" | "Partially Verified" | "Pending" =
+    input.status === "Verified"
+      ? "Verified"
+      : input.status === "Partially Verified"
+      ? "Partially Verified"
+      : "Pending";
   const newGrade: PolymerGrade = {
     id,
     brand,
@@ -858,27 +882,34 @@ export async function addGrade(input: Omit<PolymerGrade, "id"> & { id?: string }
     category,
     subCategory,
     grade,
+    officialGradeName: input.officialGradeName?.trim() || undefined,
     application,
     mfi,
     density,
-    availability: input.availability?.trim() || "Availability on request",
-    status: input.status === "Verified" ? "Verified" : "Pending",
+    availability: input.availability?.trim() || "Available on enquiry, subject to producer allocation.",
+    status,
+    published: input.published !== false,
     tdsUrl: input.tdsUrl?.trim() || undefined,
     tdsStatus:
       input.tdsStatus ||
-      (input.status === "Pending"
+      (status === "Pending"
         ? "pending"
         : input.tdsUrl?.startsWith("http")
         ? "available"
         : "request"),
-    packaging: input.packaging?.trim() || (category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
-    paymentTerms: input.paymentTerms?.trim() || "LC 30-90 days / TT on commercial terms",
+    tdsRevision: input.tdsRevision?.trim() || undefined,
+    packaging: input.packaging?.trim() || "Manufacturer-standard packaging, confirmed at quotation.",
+    paymentTerms:
+      input.paymentTerms?.trim() ||
+      "TT 30% advance / 70% against shipping documents; LC at sight or 30–90 days; Open Account up to 90 days (subject to credit approval)",
     flowPropertyType:
       input.flowPropertyType || (category === "PET" ? "IV" : category === "PVC" ? "K-Value" : "MFR"),
+    tensileModulus: input.tensileModulus?.trim() || undefined,
+    tensileStrength: input.tensileStrength?.trim() || undefined,
     notes: input.notes?.trim() || undefined,
   };
 
-  const existingGrades = await getAllGrades();
+  const existingGrades = await getAllGrades({ includeArchived: true });
   if (existingGrades.some((g) => g.id.toLowerCase() === id.toLowerCase() || (g.grade.toLowerCase() === grade.toLowerCase() && g.brand.toLowerCase() === brand.toLowerCase()))) {
     throw new Error(`A grade with code "${grade}" for ${brand} already exists.`);
   }
@@ -908,7 +939,7 @@ export async function addGrade(input: Omit<PolymerGrade, "id"> & { id?: string }
 }
 
 export async function updateGrade(id: string, input: Partial<PolymerGrade>): Promise<PolymerGrade> {
-  const existingGrades = await getAllGrades();
+  const existingGrades = await getAllGrades({ includeArchived: true });
   const index = existingGrades.findIndex((g) => g.id.toLowerCase() === id.toLowerCase());
   if (index === -1) {
     throw new Error("Grade not found.");
@@ -929,6 +960,7 @@ export async function updateGrade(id: string, input: Partial<PolymerGrade>): Pro
     application: input.application?.trim() || current.application,
     availability: input.availability?.trim() || current.availability,
     status: input.status || current.status,
+    published: input.published !== undefined ? Boolean(input.published) : current.published,
     tdsUrl: input.tdsUrl !== undefined ? input.tdsUrl?.trim() || undefined : current.tdsUrl,
     notes: input.notes !== undefined ? input.notes?.trim() || undefined : current.notes,
   };
@@ -954,7 +986,7 @@ export async function updateGrade(id: string, input: Partial<PolymerGrade>): Pro
 }
 
 export async function deleteGrade(id: string): Promise<void> {
-  const existingGrades = await getAllGrades();
+  const existingGrades = await getAllGrades({ includeArchived: true });
   const filtered = existingGrades.filter((g) => g.id.toLowerCase() !== id.toLowerCase());
   if (filtered.length === existingGrades.length) {
     throw new Error("Grade not found.");

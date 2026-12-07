@@ -30,10 +30,22 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
       b.id.toLowerCase() === grade.brand.toLowerCase()
   );
 
-  // Find related grades in the same category
+  // Find related grades in the same category with confirmed specs (exclude unconfirmed properties from recommendations)
+  const isConfirmedSpec = (v?: string) => {
+    if (!v) return false;
+    const low = v.toLowerCase();
+    return !low.includes("request") && !low.includes("pending") && !low.includes("unconfirmed");
+  };
   const allGrades = await getAllGrades();
   const relatedGrades = allGrades
-    .filter((g) => g.id !== grade.id && g.category === grade.category)
+    .filter(
+      (g) =>
+        g.id !== grade.id &&
+        g.category === grade.category &&
+        g.status !== "Pending" &&
+        isConfirmedSpec(g.mfi) &&
+        isConfirmedSpec(g.density)
+    )
     .slice(0, 6);
 
   // Map category to parent product slug
@@ -41,10 +53,12 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
     (grade as any).productSlug ||
     (grade.category === "PP"
       ? "pp"
-      : ["HDPE", "LDPE", "LLDPE"].includes(grade.category)
+      : ["HDPE", "MDPE", "LDPE", "LLDPE"].includes(grade.category)
       ? "pe"
       : grade.category === "Engineering"
       ? "engineering-plastics"
+      : grade.category === "Masterbatch"
+      ? "masterbatch-additives"
       : grade.category.toLowerCase());
 
   return (
@@ -102,6 +116,11 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       Verified Specification
                     </span>
+                  ) : grade.status === "Partially Verified" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 border border-sky-200 px-2.5 py-1 text-[11px] font-semibold text-sky-800">
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                      Partially Verified
+                    </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
@@ -113,9 +132,16 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                 <h1 className="font-montserrat text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-navy leading-[1.1]">
                   {grade.brand} <span className="text-primary font-black">{grade.grade}</span>
                 </h1>
+                {(grade.officialGradeName || grade.tdsRevision) && (
+                  <p className="mt-2 text-xs text-gray-500 font-medium">
+                    {grade.officialGradeName ? `Manufacturer Designation: ${grade.officialGradeName}` : ""}
+                    {grade.officialGradeName && grade.tdsRevision ? " · " : ""}
+                    {grade.tdsRevision ? `Document Ref: ${grade.tdsRevision}` : ""}
+                  </p>
+                )}
 
                 <p className="mt-4 text-sm sm:text-base text-gray-700 leading-relaxed max-w-xl">
-                  {grade.application}. Certified raw material resin distributed in direct containerized sea shipments from {grade.origin}.
+                  {grade.application}.
                 </p>
 
                 {/* Quick Spec Pills */}
@@ -137,6 +163,8 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                 {(grade.vaContent ||
                   grade.impactStrength ||
                   grade.flexuralModulus ||
+                  grade.tensileModulus ||
+                  grade.tensileStrength ||
                   grade.acetaldehyde ||
                   grade.colour ||
                   grade.carrierResin ||
@@ -150,12 +178,22 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                     )}
                     {grade.impactStrength && (
                       <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
-                        <strong>Impact:</strong> {grade.impactStrength}
+                        <strong>Impact Strength:</strong> {grade.impactStrength}
+                      </span>
+                    )}
+                    {grade.tensileModulus && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>Tensile Modulus:</strong> {grade.tensileModulus}
                       </span>
                     )}
                     {grade.flexuralModulus && (
                       <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
-                        <strong>Flexural:</strong> {grade.flexuralModulus}
+                        <strong>Flexural Modulus:</strong> {grade.flexuralModulus}
+                      </span>
+                    )}
+                    {grade.tensileStrength && (
+                      <span className="bg-white/90 border border-gray-200 rounded-lg px-2.5 py-1 text-[11px] font-mono text-navy">
+                        <strong>Tensile Strength:</strong> {grade.tensileStrength}
                       </span>
                     )}
                     {grade.acetaldehyde && (
@@ -232,12 +270,12 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                     <span className="font-semibold text-gray-800 text-right break-words min-w-0">{grade.availability}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2 py-1 border-b border-gray-100">
-                    <span className="font-medium text-gray-500 shrink-0">Shipment Mode:</span>
-                    <span className="font-semibold text-gray-800 text-right break-words min-w-0">FCL Container / Break-bulk</span>
+                    <span className="font-medium text-gray-500 shrink-0">Delivery Terms:</span>
+                    <span className="font-semibold text-gray-800 text-right break-words min-w-0">FOB, CFR or CIF (by quotation)</span>
                   </div>
                   <div className="flex items-center justify-between gap-2 py-1 border-b border-gray-100">
                     <span className="font-medium text-gray-500 shrink-0">Standard Packaging:</span>
-                    <span className="font-semibold text-gray-800 text-right break-words min-w-0">25kg Valve Bags / 1000kg FIBC</span>
+                    <span className="font-semibold text-gray-800 text-right break-words min-w-0">Manufacturer-standard, confirmed at quotation</span>
                   </div>
                   <div className="flex items-center justify-between gap-2 py-1">
                     <span className="font-medium text-gray-500 shrink-0">Quality Certificate:</span>
@@ -306,7 +344,7 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                       Export Packaging Spec
                     </span>
                     <span className="text-sm sm:text-base font-bold text-navy leading-snug break-words block">
-                      {grade.packaging || "25 kg PE bags / 1,000 kg FIBC"}
+                      {grade.packaging || "Manufacturer-standard packaging, confirmed at quotation."}
                     </span>
                   </div>
 
@@ -315,7 +353,7 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
                       Payment &amp; Trade Terms
                     </span>
                     <span className="text-sm sm:text-base font-bold text-navy leading-snug break-words block">
-                      {grade.paymentTerms || "LC 30-90 days / TT on agreed terms"}
+                      {grade.paymentTerms || "TT 30% advance / 70% against shipping documents; LC at sight or 30–90 days; Open Account up to 90 days (subject to credit approval)"}
                     </span>
                   </div>
                 </div>

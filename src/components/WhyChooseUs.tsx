@@ -187,22 +187,22 @@ export const WhyChooseUs: React.FC = () => {
               </h3>
 
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-light">
-                Our Flexible Payment Terms: LC 30–90 days and Open Account up to 90 days for large-volume orders, subject to credit approval and agreed commercial terms.
+                Standard TT arrangement (30% advance / 70% against shipping documents), LC at sight or deferred 30–90 days, and Open Account up to 90 days for eligible large-volume orders, subject to credit approval and agreed commercial terms. Delivery under FOB, CFR, or CIF.
               </p>
 
               {/* Badges / Terms Highlights */}
               <div className="pt-2 flex flex-wrap gap-2.5 sm:gap-3">
                 <div className="flex items-center gap-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white">
                   <span className="text-primary font-bold">✓</span>
-                  <span>Letter of Credit (LC 30–90 Days)</span>
+                  <span>LC at Sight &amp; 30–90 Days</span>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white">
                   <span className="text-primary font-bold">✓</span>
-                  <span>Open Account (Up to 90 Days)</span>
+                  <span>Standard TT (30% / 70% Docs)</span>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white">
                   <span className="text-primary font-bold">✓</span>
-                  <span>Structured Trade Finance</span>
+                  <span>FOB / CFR / CIF Delivery</span>
                 </div>
               </div>
 

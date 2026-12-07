@@ -14,10 +14,16 @@ async function run() {
   // Deduplicate by id and normalize fields
   const map = new Map<string, PolymerGrade>();
   for (const g of parsed) {
-    const status: "Verified" | "Pending" = g.status === "Verified" ? "Verified" : "Pending";
+    const status: "Verified" | "Partially Verified" | "Pending" =
+      g.status === "Verified"
+        ? "Verified"
+        : g.status === "Partially Verified"
+        ? "Partially Verified"
+        : "Pending";
     const tdsUrl = g.tdsUrl?.trim() || undefined;
     const normalized: PolymerGrade = {
       ...g,
+      published: g.published !== false,
       status,
       tdsUrl,
       tdsStatus:
@@ -27,8 +33,10 @@ async function run() {
           : tdsUrl && (tdsUrl.startsWith("http") || tdsUrl.endsWith(".pdf"))
           ? "available"
           : "request"),
-      packaging: g.packaging || (g.category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
-      paymentTerms: g.paymentTerms || "LC 30-90 days / TT on commercial terms",
+      packaging: g.packaging || "Manufacturer-standard packaging, confirmed at quotation.",
+      paymentTerms:
+        g.paymentTerms ||
+        "TT 30% advance / 70% against shipping documents; LC at sight or 30–90 days; Open Account up to 90 days (subject to credit approval)",
       flowPropertyType:
         g.flowPropertyType ||
         (g.category === "PET" ? "IV" : g.category === "PVC" ? "K-Value" : "MFR"),

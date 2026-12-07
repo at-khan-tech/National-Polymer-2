@@ -10,7 +10,7 @@ export async function GET() {
   }
 
   try {
-    const grades = await getAllGrades();
+    const grades = await getAllGrades({ includeArchived: true });
     return NextResponse.json({ grades });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load polymer grades.";

@@ -61,7 +61,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
   const [selectedApp, setSelectedApp] = useState("all");
   const [selectedMfiRange, setSelectedMfiRange] = useState("all");
   const [selectedDensityRange, setSelectedDensityRange] = useState("all");
-  const [selectedStatus, setSelectedStatus] = useState<"all" | "Verified" | "Pending">("all");
+  const [selectedStatus, setSelectedStatus] = useState<"all" | "Verified" | "Partially Verified" | "Pending">("all");
   const [activeTdsGrade, setActiveTdsGrade] = useState<PolymerGrade | null>(null);
   const [gradesList, setGradesList] = useState<PolymerGrade[]>(
     initialGrades && initialGrades.length > 0 ? initialGrades : CANDIDATE_GRADES
@@ -123,6 +123,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
     const defaultCats = [
       "PP",
       "HDPE",
+      "MDPE",
       "LDPE",
       "LLDPE",
       "PET",
@@ -154,9 +155,18 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
     return Array.from(set).sort();
   }, [gradesList]);
 
-  // Helper to parse numeric values from MFI/Density strings (e.g. "0.05", "1.8", "57-70")
+  // Helper to parse confirmed numeric values only (excludes unconfirmed / Specification on Request)
   const parseNumeric = (str: string | undefined): number | null => {
     if (!str) return null;
+    const lower = str.toLowerCase();
+    if (
+      lower.includes("request") ||
+      lower.includes("pending") ||
+      lower.includes("unconfirmed") ||
+      lower.includes("not stated")
+    ) {
+      return null;
+    }
     const match = str.match(/([0-9]+(?:\.[0-9]+)?)/);
     if (!match) return null;
     const val = parseFloat(match[1]);
@@ -478,12 +488,12 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-semibold text-gray-600">
-            Showing <span className="text-primary font-bold">{filteredGrades.length}</span> grades
+            Showing <span className="text-primary font-bold">{filteredGrades.length}</span> published grades
             {" "}({filteredGrades.filter((g) => g.status === "Verified").length} verified,{" "}
-            {filteredGrades.filter((g) => g.status === "Pending").length} pending verification)
+            {filteredGrades.filter((g) => g.status === "Partially Verified").length} partially verified)
           </span>
-          <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5 text-[11px] font-semibold">
-            {(["all", "Verified", "Pending"] as const).map((st) => (
+          <div className="inline-flex flex-wrap rounded-lg border border-gray-200 bg-white p-0.5 text-[11px] font-semibold">
+            {(["all", "Verified", "Partially Verified", "Pending"] as const).map((st) => (
               <button
                 key={st}
                 type="button"
@@ -494,7 +504,13 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                     : "text-gray-600 hover:text-gray-900"
                 }`}
               >
-                {st === "all" ? "All" : st === "Verified" ? "Verified Only" : "Verification Pending"}
+                {st === "all"
+                  ? "All"
+                  : st === "Verified"
+                  ? "Verified"
+                  : st === "Partially Verified"
+                  ? "Partially Verified"
+                  : "On Enquiry"}
               </button>
             ))}
           </div>
@@ -658,9 +674,9 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                       {/* Flow Property / IV / K-Value */}
                       <td className="py-3 px-3 sm:px-4">
                         <div className="flex flex-col gap-0.5">
-                          {g.mfi === "Technical Verification Pending" ? (
+                          {g.mfi === "Technical Verification Pending" || g.mfi === "Specification on Request" ? (
                             <span className="inline-block w-fit px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10.5px] font-medium text-amber-800">
-                              Verification Pending
+                              {g.mfi === "Specification on Request" ? "Spec on Request" : "Verification Pending"}
                             </span>
                           ) : (
                             <span className="font-mono text-gray-700 text-xs">
@@ -677,12 +693,20 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                               Carrier: {g.carrierResin}{g.recommendedDosage ? ` · ${g.recommendedDosage}` : ""}
                             </span>
                           )}
-                          {(g.impactStrength || g.flexuralModulus) && (
+                          {(g.impactStrength || g.flexuralModulus || g.tensileModulus) && (
                             <span
                               className="text-[10px] text-slate-500 truncate max-w-[160px]"
-                              title={[g.impactStrength, g.flexuralModulus].filter(Boolean).join(" | ")}
+                              title={[
+                                g.tensileModulus ? `Tensile Modulus: ${g.tensileModulus}` : "",
+                                g.flexuralModulus ? `Flexural Modulus: ${g.flexuralModulus}` : "",
+                                g.impactStrength ? `Impact: ${g.impactStrength}` : "",
+                              ].filter(Boolean).join(" | ")}
                             >
-                              {g.impactStrength ? `Impact: ${g.impactStrength}` : `Modulus: ${g.flexuralModulus}`}
+                              {g.impactStrength
+                                ? `Impact: ${g.impactStrength}`
+                                : g.tensileModulus
+                                ? `Tensile Mod: ${g.tensileModulus}`
+                                : `Flexural Mod: ${g.flexuralModulus}`}
                             </span>
                           )}
                         </div>
@@ -690,9 +714,9 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
 
                       {/* Density */}
                       <td className="py-3 px-3 sm:px-4">
-                        {g.density === "Technical Verification Pending" ? (
+                        {g.density === "Technical Verification Pending" || g.density === "Specification on Request" ? (
                           <span className="inline-block px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10.5px] font-medium text-amber-800">
-                            Verification Pending
+                            {g.density === "Specification on Request" ? "Spec on Request" : "Verification Pending"}
                           </span>
                         ) : (
                           <span className="font-mono text-gray-600 text-xs whitespace-nowrap">
@@ -842,15 +866,15 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                     Export Packaging
                   </span>
                   <span className="font-semibold text-gray-900 text-xs sm:text-sm mt-0.5 block">
-                    {activeTdsGrade.packaging || "25 kg PE bags"}
+                    {activeTdsGrade.packaging || "Manufacturer-standard packaging, confirmed at quotation."}
                   </span>
                 </div>
                 <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
-                    Payment Terms
+                    Payment &amp; Trade Terms
                   </span>
                   <span className="font-semibold text-gray-900 text-xs sm:text-sm mt-0.5 block">
-                    {activeTdsGrade.paymentTerms || "LC 30-90 days / TT"}
+                    {activeTdsGrade.paymentTerms || "TT 30% / 70% docs; LC at sight / 30–90 days; FOB / CFR / CIF"}
                   </span>
                 </div>
               </div>
@@ -858,6 +882,8 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
               {(activeTdsGrade.vaContent ||
                 activeTdsGrade.impactStrength ||
                 activeTdsGrade.flexuralModulus ||
+                activeTdsGrade.tensileModulus ||
+                activeTdsGrade.tensileStrength ||
                 activeTdsGrade.acetaldehyde ||
                 activeTdsGrade.colour ||
                 activeTdsGrade.carrierResin ||
@@ -876,10 +902,22 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
                       <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.impactStrength}</span>
                     </div>
                   )}
+                  {activeTdsGrade.tensileModulus && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Tensile Modulus</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.tensileModulus}</span>
+                    </div>
+                  )}
                   {activeTdsGrade.flexuralModulus && (
                     <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Flexural Modulus</span>
                       <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.flexuralModulus}</span>
+                    </div>
+                  )}
+                  {activeTdsGrade.tensileStrength && (
+                    <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">Tensile Strength</span>
+                      <span className="font-mono font-bold text-gray-900 text-xs mt-0.5 block">{activeTdsGrade.tensileStrength}</span>
                     </div>
                   )}
                   {activeTdsGrade.acetaldehyde && (

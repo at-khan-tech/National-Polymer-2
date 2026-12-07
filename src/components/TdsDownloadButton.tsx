@@ -28,7 +28,22 @@ export const TdsDownloadButton: React.FC<TdsDownloadButtonProps> = ({
     // If enquiry lead, route to enquiry form
     if (grade.tdsStatus === "request" || grade.tdsStatus === "pending") {
       trackTdsRequest(grade.grade, grade.brand, grade.category);
-      const enquiryUrl = `/enquiry?product=${grade.category.toLowerCase()}&grade=${encodeURIComponent(
+      const slugMap: Record<string, string> = {
+        PP: "pp",
+        HDPE: "pe",
+        MDPE: "pe",
+        LDPE: "pe",
+        LLDPE: "pe",
+        PVC: "pvc",
+        PET: "pet",
+        PS: "ps",
+        EVA: "eva",
+        "Masterbatch & Additives": "masterbatch-additives",
+        Engineering: "engineering-plastics",
+        Recycled: "recycled-polymers",
+      };
+      const productSlug = slugMap[grade.category] || grade.category.toLowerCase();
+      const enquiryUrl = `/enquiry?product=${productSlug}&grade=${encodeURIComponent(
         grade.grade
       )}&brand=${encodeURIComponent(grade.brand)}&origin=${encodeURIComponent(
         grade.origin

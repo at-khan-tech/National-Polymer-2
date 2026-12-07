@@ -93,6 +93,8 @@ export function buildCatalogWorkbook(
     { header: "S.No", key: "sno", width: 8 },
     { header: "Brand / Refiner", key: "brand", width: 22 },
     { header: "Grade Code", key: "grade", width: 18 },
+    { header: "Official Grade Name", key: "officialGradeName", width: 28 },
+    { header: "Publication Status", key: "pubStatus", width: 18 },
     { header: "Polymer Category", key: "category", width: 16 },
     { header: "Subcategory / Classification", key: "subCategory", width: 28 },
     { header: "Country of Production", key: "origin", width: 18 },
@@ -100,20 +102,26 @@ export function buildCatalogWorkbook(
     { header: "Typical Flow Property (MFR / IV / K-Value)", key: "mfi", width: 28 },
     { header: "Typical Density (g/cm³)", key: "density", width: 24 },
     { header: "Key Target Applications", key: "application", width: 44 },
-    { header: "Packaging Spec", key: "packaging", width: 20 },
-    { header: "Payment Terms", key: "paymentTerms", width: 32 },
-    { header: "Stock Availability", key: "availability", width: 22 },
-    { header: "Verification Status", key: "status", width: 18 },
+    { header: "Packaging Spec", key: "packaging", width: 26 },
+    { header: "Payment Terms", key: "paymentTerms", width: 36 },
+    { header: "Stock Availability", key: "availability", width: 24 },
+    { header: "Verification Status", key: "status", width: 20 },
     { header: "Direct TDS PDF?", key: "hasTds", width: 15 },
     { header: "Manufacturer TDS Reference", key: "tdsUrl", width: 42 },
     { header: "VA Content / Carrier", key: "vaOrCarrier", width: 20 },
-    { header: "Impact / Flexural / AA & Colour", key: "extraSpecs", width: 38 },
-    { header: "Technical Notes / Remarks", key: "notes", width: 44 },
+    { header: "Impact / Modulus / AA & Colour", key: "extraSpecs", width: 40 },
+    { header: "Technical Notes / Remarks", key: "notes", width: 46 },
   ];
 
   grades.forEach((g, idx) => {
     const hasHttpTds = Boolean(g.tdsUrl && g.tdsUrl.startsWith("http"));
-    const statusValue = g.status === "Verified" ? "Verified" : "Pending";
+    const statusValue =
+      g.status === "Verified"
+        ? "Verified"
+        : g.status === "Partially Verified"
+        ? "Partially Verified"
+        : "Pending";
+    const pubStatusValue = g.published === false ? "Archived (Internal)" : "Published";
     const flowType =
       g.flowPropertyType ||
       (g.category === "PET" ? "IV" : g.category === "PVC" ? "K-Value" : "MFR");
@@ -126,7 +134,9 @@ export function buildCatalogWorkbook(
 
     const extraSpecs = [
       g.impactStrength ? `Impact: ${g.impactStrength}` : "",
-      g.flexuralModulus ? `Flexural: ${g.flexuralModulus}` : "",
+      g.tensileModulus ? `Tensile Modulus: ${g.tensileModulus}` : "",
+      g.tensileStrength ? `Tensile Strength: ${g.tensileStrength}` : "",
+      g.flexuralModulus ? `Flexural Modulus: ${g.flexuralModulus}` : "",
       g.acetaldehyde ? `AA: ${g.acetaldehyde}` : "",
       g.colour ? `Colour: ${g.colour}` : "",
       g.additiveConcentration ? `Additive Conc: ${g.additiveConcentration}` : "",
@@ -138,22 +148,26 @@ export function buildCatalogWorkbook(
       sno: idx + 1,
       brand: g.brand,
       grade: g.grade,
+      officialGradeName: g.officialGradeName || g.grade,
+      pubStatus: pubStatusValue,
       category: g.category,
       subCategory: g.subCategory,
       origin: g.origin,
       flowPropertyType: flowType,
-      mfi: g.mfi || "Technical Verification Pending",
-      density: g.density || "Technical Verification Pending",
+      mfi: g.mfi || "Specification on Request",
+      density: g.density || "Specification on Request",
       application: g.application,
-      packaging: g.packaging || (g.category === "PET" ? "1,100 kg jumbo bags" : "25 kg PE bags"),
-      paymentTerms: g.paymentTerms || "LC 30-90 days / TT on commercial terms",
-      availability: g.availability || "Availability on request",
+      packaging: g.packaging || "Manufacturer-standard packaging, confirmed at quotation.",
+      paymentTerms:
+        g.paymentTerms ||
+        "TT 30% advance / 70% against shipping documents; LC at sight or 30–90 days; Open Account up to 90 days (subject to credit approval)",
+      availability: g.availability || "Available on enquiry, subject to producer allocation.",
       status: statusValue,
       hasTds: hasHttpTds ? "YES" : "NO",
       tdsUrl: hasHttpTds
         ? g.tdsUrl
         : statusValue === "Pending"
-        ? "Technical Verification Pending"
+        ? "Internal / Held Pending Documentation"
         : "Available on Trade Desk Request",
       vaOrCarrier: vaOrCarrier || "",
       extraSpecs: extraSpecs || "",
@@ -199,7 +213,7 @@ export function buildCatalogWorkbook(
   });
 
   applyTableStyling(gradesSheet, 1);
-  gradesSheet.autoFilter = { from: "A1", to: "S1" };
+  gradesSheet.autoFilter = { from: "A1", to: "U1" };
 
   // 2. Product Families Overview
   const productsSheet = workbook.addWorksheet("Product Families Overview");
@@ -324,15 +338,16 @@ export function buildCatalogWorkbook(
   subCell.alignment = { vertical: "middle", horizontal: "center" };
   summarySheet.getRow(2).height = 22;
 
+  const publishedGradesList = grades.filter((g) => g.published !== false);
   const totalGrades = grades.length;
   const totalFamilies = products.length;
-  const gradesWithTds = grades.filter((g) => Boolean(g.tdsUrl && g.tdsUrl.startsWith("http"))).length;
-  const verifiedGrades = grades.filter((g) => g.status === "Verified").length;
+  const gradesWithTds = publishedGradesList.filter((g) => Boolean(g.tdsUrl && g.tdsUrl.startsWith("http"))).length;
+  const verifiedGrades = publishedGradesList.filter((g) => g.status === "Verified").length;
 
   const kpis = [
-    { label: "Total Unique Grades", val: totalGrades, col: "A" },
+    { label: `Total Grades (${publishedGradesList.length} Published)`, val: totalGrades, col: "A" },
     { label: "Polymer Families", val: totalFamilies, col: "B" },
-    { label: "Verified Grades", val: verifiedGrades, col: "C" },
+    { label: "Verified Published Grades", val: verifiedGrades, col: "C" },
     { label: "Direct PDF TDS Links", val: gradesWithTds, col: "D" },
     { label: "Manufacturer Partners", val: ALL_MANUFACTURER_BRANDS.length, col: "E" },
   ];
