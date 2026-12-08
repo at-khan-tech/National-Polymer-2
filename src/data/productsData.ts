@@ -228,9 +228,9 @@ export const PRODUCTS_DATA: ProductDetail[] = [
       "National Polymers supplies prime Ethylene Vinyl Acetate (EVA) copolymers from Middle East and Asian producers. Formulated for footwear mid-soles, foaming, injection moulding, hot-melt adhesives, wire & cable compounding, and specialty film encapsulation (grade-specific).",
     overview: [
       "Vinyl Acetate (VA) Content: Controlled 15% – 28% VA levels balancing flexibility, clarity, and thermal sealing.",
-      "Hot-Melt & Compounding Grades: High-MFR grades (15 – 400 g/10 min) for adhesives, rapid bonding, and compounding.",
+      "Hot-Melt & Compounding Grades: High-MFR grades (15 – 400 g/10 min) for adhesives, rapid bonding, and compounding (grade-specific per producer TDS).",
       "Foaming & Footwear Grades: Consistent cross-linking performance for mid-soles, mats, and cushioned profiles.",
-      "Solar & Specialty Encapsulation Grades: Grade-specific (typically ~28% VA) for photovoltaic encapsulation on enquiry.",
+      "Solar & Specialty Encapsulation Grades: Grade-specific copolymer options on enquiry, supported by producer-specific TDS documentation.",
     ],
     specs: [
       { property: "Vinyl Acetate (VA) Content", value: "15% – 28% (grade-specific)" },
@@ -240,14 +240,14 @@ export const PRODUCTS_DATA: ProductDetail[] = [
     ],
     subTypes: [
       { name: "EVA 18% VA Film & Foam Grade (e.g. Sipchem EVA 2518 CO)", mfi: "2.0 – 2.5 g/10 min (190°C/2.16 kg)", density: "0.935 – 0.940 g/cm³", useCase: "Foams, shoe soles, injection moulding, profile extrusion, compounding" },
-      { name: "EVA 28% VA Hot-Melt Grade (e.g. Sipchem EVA 1528 CO)", mfi: "15.0 g/10 min (190°C/2.16 kg)", density: "Per producer TDS (~0.950 g/cm³)", useCase: "Hot-melt adhesives, solar encapsulant sheet, compounding" },
-      { name: "EVA High-Flow Hot-Melt Grade (e.g. Hanwha EVA 1520, 19% VA)", mfi: "400 g/10 min (190°C/2.16 kg)", density: "0.939 g/cm³", useCase: "High-speed hot-melt adhesives and specialty adhesive compounding" },
+      { name: "EVA 28% VA Hot-Melt Grade (e.g. Sipchem EVA 1528 CO, Experimental)", mfi: "15.0 g/10 min (190°C/2.16 kg)", density: "Specification on Request (not published on Sipchem TDS)", useCase: "Hot-melt adhesives, solar encapsulant sheet, compounding (per Sipchem TDS)" },
+      { name: "EVA High-Flow Hot-Melt Grade (e.g. Hanwha EVA 1520, 19% VA)", mfi: "400 g/10 min (190°C/2.16 kg)", density: "0.939 g/cm³", useCase: "Hot-melt adhesives (HMA), wax blending, and compound modification (per Hanwha TDS)" },
     ],
     applications: [
       "Footwear mid-soles, EVA foam sheets, and sports mats",
-      "Hot-melt adhesives and packaging sealants",
+      "Hot-melt adhesives and packaging sealants (grade-specific per producer TDS)",
       "Profile extrusion, injection moulding, and wire/cable compounds",
-      "Specialty solar encapsulant film (high-VA grades on enquiry)",
+      "Specialty solar encapsulant film (grade-specific per producer TDS on enquiry)",
     ],
     packaging: ["Manufacturer-standard packaging, confirmed at quotation"],
     imageUrl: "/images/Product/p3.png",
@@ -258,23 +258,23 @@ export const PRODUCTS_DATA: ProductDetail[] = [
     category: "Compounds & Additives",
     tagline: "Carrier-matched color, TiO₂ white, carbon black, UV & processing masterbatches (Available on Enquiry)",
     description:
-      "National Polymers supplies high-dispersion color and functional additive masterbatches on enquiry tailored to PE, PP, PET, and PS processing lines. Specified independently by carrier resin, active pigment/additive concentration, and recommended let-down dosage.",
+      "National Polymers supplies high-dispersion color and functional additive masterbatches on enquiry tailored to PE, PP, PET, and PS processing lines. Specified by carrier resin, grade-specific active pigment/additive concentration, and indicative let-down dosage per supplier TDS.",
     overview: [
       "Carrier Resin Compatibility: LLDPE, LDPE, PP, and universal carriers matched to base polymer melt flow.",
-      "White & Black Masterbatch: High-loading TiO₂ (50% – 70%) and carbon black (35% – 50%) formulations for opacity and UV weatherability.",
+      "White & Black Masterbatch: Indicative high-loading TiO₂ (approx. 50% – 70%) and carbon black (approx. 35% – 50%) formulations — exact concentration is grade-specific per supplier TDS.",
       "Functional Additives: UV stabilizers, slip/antiblock, antioxidant, and processing-aid concentrates.",
-      "Controlled Dosage: Precision let-down ratios (typically 1.5% – 5.0%; up to ~6% for pipe carbon black) for consistent dispersion and opacity.",
+      "Indicative Dosage Guidance: Typical let-down ratios (indicatively 1.5% – 5.0%, or up to ~6% in certain pipe carbon-black formulations) vary by grade, resin matrix, and supplier TDS.",
     ],
     specs: [
       { property: "Carrier Resin", value: "LLDPE / LDPE / PP Homopolymer / Universal Carrier" },
-      { property: "Additive Concentration", value: "Pigment MB: 30% – 75% loading; Additive MB: active content per supplier TDS" },
-      { property: "Recommended Dosage", value: "1.5% – 5.0% let-down ratio (process-dependent); up to ~6% for carbon black in pipe compounds" },
+      { property: "Additive Concentration (Grade-Specific / Indicative)", value: "Pigment MB: indicatively 30% – 75% loading depending on grade; Additive MB: active content per supplier TDS" },
+      { property: "Recommended Dosage (Indicative / Grade-Specific)", value: "Indicatively 1.5% – 5.0% let-down ratio (grade- & process-dependent; confirm against supplier TDS)" },
       { property: "Moisture Content", value: "Per supplier TDS / Certificate of Analysis (COA)" },
     ],
     subTypes: [
-      { name: "TiO₂ White Masterbatch (PE / PP Carrier)", mfi: "Dosage: 2% – 5% | Conc: 50% – 70% TiO₂", density: "1.50 – 2.00 g/cm³", useCase: "Blown film, lamination, dairy packaging, woven sacks" },
-      { name: "Carbon Black Masterbatch (PE / PP)", mfi: "Dosage: film/mulch 2%–4%; pipe 5%–6% | Conc: 35%–50% CB", density: "1.12 – 1.25 g/cm³", useCase: "Geomembranes, agricultural mulch, refuse bags; pipe compounds (pre-compounded normally expected for pressure pipe)" },
-      { name: "UV & Slip/Antiblock Additive MB (On Enquiry)", mfi: "Dosage & active content per supplier TDS | Carrier: LLDPE/PP", density: "Per supplier TDS", useCase: "Outdoor raffia, BOPP film, greenhouse films, high-speed packaging" },
+      { name: "TiO₂ White Masterbatch (PE / PP Carrier)", mfi: "Indicative dosage: 2% – 5% | Conc: 50% – 70% TiO₂ (grade-specific)", density: "Indicative: 1.50 – 2.00 g/cm³ (per TDS)", useCase: "Blown film, lamination, dairy packaging, woven sacks" },
+      { name: "Carbon Black Masterbatch (PE / PP)", mfi: "Indicative dosage: film 2%–4%; pipe 5%–6% | Conc: 35%–50% CB (grade-specific)", density: "Indicative: 1.12 – 1.25 g/cm³ (per TDS)", useCase: "Geomembranes, agricultural mulch, refuse bags; pipe compounds (pre-compounded normally expected for pressure pipe)" },
+      { name: "UV & Slip/Antiblock Additive MB (On Enquiry)", mfi: "Dosage & active content grade-specific per supplier TDS | Carrier: LLDPE/PP", density: "Per supplier TDS", useCase: "Outdoor raffia, BOPP film, greenhouse films, high-speed packaging" },
     ],
     applications: [
       "Blown film, cast stretch, and multi-layer packaging",

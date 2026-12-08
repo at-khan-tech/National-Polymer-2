@@ -34,13 +34,23 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
   const isConfirmedSpec = (v?: string) => {
     if (!v) return false;
     const low = v.toLowerCase();
-    return !low.includes("request") && !low.includes("pending") && !low.includes("unconfirmed");
+    return (
+      !low.includes("request") &&
+      !low.includes("pending") &&
+      !low.includes("unconfirmed") &&
+      !low.includes("not stated") &&
+      !low.includes("convention") &&
+      !low.includes("indicative") &&
+      !low.includes("approx") &&
+      !low.includes("vary")
+    );
   };
   const allGrades = await getAllGrades();
   const relatedGrades = allGrades
     .filter(
       (g) =>
         g.id !== grade.id &&
+        g.published !== false &&
         g.category === grade.category &&
         g.status !== "Pending" &&
         isConfirmedSpec(g.mfi) &&

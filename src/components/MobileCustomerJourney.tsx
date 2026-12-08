@@ -148,7 +148,7 @@ function getFlowLabel(category: string): string {
 export function MobileCustomerJourney({
   initialCategory = "",
   initialBrand = "",
-  gradesList = CANDIDATE_GRADES,
+  gradesList = CANDIDATE_GRADES.filter((g) => g.published !== false),
   onTdsClick,
   className = "",
 }: MobileCustomerJourneyProps) {
@@ -233,6 +233,7 @@ export function MobileCustomerJourney({
   // Filter grades matching selected brand and category (or search)
   const finalGrades = useMemo(() => {
     return gradesList.filter((g) => {
+      if (g.published === false) return false;
       if (mobileSearch.trim()) {
         const q = mobileSearch.toLowerCase().trim();
         return (

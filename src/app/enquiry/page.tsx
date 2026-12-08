@@ -66,6 +66,8 @@ function EnquiryFormContent() {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [enquiryReference, setEnquiryReference] = useState("");
+  const [copiedRef, setCopiedRef] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
@@ -165,9 +167,16 @@ function EnquiryFormContent() {
           incoterm: formData.incoterm,
         }),
       });
-      const result = (await response.json()) as { message?: string };
+      const result = (await response.json()) as {
+        message?: string;
+        referenceNumber?: string;
+      };
       if (!response.ok) {
         throw new Error(result.message || "Unable to submit your enquiry.");
+      }
+
+      if (result.referenceNumber) {
+        setEnquiryReference(result.referenceNumber);
       }
 
       // Track conversion in GA4 & GTM
@@ -448,21 +457,59 @@ function EnquiryFormContent() {
         {step === 3 && (
           <section aria-labelledby="step3-heading" className="bg-white p-6 sm:p-10 rounded-2xl shadow-xs border border-gray-200 animate-news-fade">
             {submitted ? (
-              <div className="text-center py-12">
+              <div className="text-center py-10 sm:py-12">
                 <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-emerald-600 mb-4">
                   <Icon name="check" className="w-8 h-8" />
                 </div>
                 <h2 className="text-2xl font-bold text-gray-900">
-                  Enquiry Submitted Successfully!
+                  Enquiry Submitted &amp; Acknowledged
                 </h2>
-                <p className="mt-2 text-sm text-gray-600 max-w-md mx-auto">
-                  Thank you. Our Dubai commercial trading desk will prepare your CIF container quote for{" "}
+                {enquiryReference && (
+                  <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">
+                      Enquiry Reference:
+                    </span>
+                    <span className="font-mono text-sm sm:text-base font-extrabold text-primary select-all">
+                      {enquiryReference}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(enquiryReference);
+                        setCopiedRef(true);
+                        setTimeout(() => setCopiedRef(false), 2000);
+                      }}
+                      className="rounded-md bg-white border border-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                    >
+                      {copiedRef ? "Copied" : "Copy"}
+                    </button>
+                  </div>
+                )}
+                <p className="mt-4 text-sm text-gray-600 max-w-lg mx-auto">
+                  Thank you, <strong>{formData.fullName}</strong>. Our Dubai commercial trading desk has received your RFQ for{" "}
                   <strong>
                     {selectedBrand ? `${selectedBrand} ` : ""}
                     {selectedGrade || "Standard Grade"}
                   </strong>{" "}
-                  within 4 business hours.
+                  ({customMT.trim() ? `${customMT.trim()} MT` : volumeMT}) and will respond to{" "}
+                  <strong>{formData.email}</strong> within 4 business hours.
                 </p>
+                <div className="mt-5 mx-auto max-w-md rounded-xl border border-gray-200 bg-gray-50 p-4 text-left text-xs text-gray-600 space-y-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-gray-500">Product Family:</span>
+                    <span className="font-semibold text-gray-900 text-right">{currentProductData?.name || selectedProduct.toUpperCase()}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-gray-500">Packaging:</span>
+                    <span className="font-semibold text-gray-900 text-right">{selectedPacking}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-gray-500">Discharge Port:</span>
+                    <span className="font-semibold text-gray-900 text-right">
+                      {formData.destinationPort || "Dubai Trading Desk"} ({formData.incoterm})
+                    </span>
+                  </div>
+                </div>
                 <div className="mt-6 flex flex-wrap justify-center gap-4">
                   <Link
                     href="/"
@@ -471,7 +518,9 @@ function EnquiryFormContent() {
                     Return to Homepage
                   </Link>
                   <a
-                    href="https://wa.me/971568512508?text=Hello%2C%20I%20just%20submitted%20an%20enquiry%20for%20resins"
+                    href={`https://wa.me/971568512508?text=${encodeURIComponent(
+                      `Hello, I just submitted an enquiry${enquiryReference ? ` (Ref: ${enquiryReference})` : ""} for ${selectedBrand ? `${selectedBrand} ` : ""}${selectedGrade || "resins"}.`
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="rounded-lg bg-[#25D366] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#20bd5a]"

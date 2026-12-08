@@ -732,7 +732,13 @@ function mapGradeToRow(g: PolymerGrade) {
       g.paymentTerms ||
       "TT 30% advance / 70% against shipping documents; LC at sight or 30–90 days; Open Account up to 90 days (subject to credit approval)",
     availability: g.availability || "Available on enquiry, subject to producer allocation.",
-    status: g.status === "Verified" ? "Verified" : "Pending",
+    status:
+      g.status === "Verified"
+        ? "Verified"
+        : g.status === "Partially Verified"
+        ? "Partially Verified"
+        : "Pending",
+    published: g.published !== false,
     tds_status: g.tdsStatus || (g.status === "Pending" ? "pending" : g.tdsUrl?.startsWith("http") ? "available" : "request"),
     tds_url: g.tdsUrl || null,
     va_content: g.vaContent || null,

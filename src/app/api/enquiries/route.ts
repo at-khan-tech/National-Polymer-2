@@ -1,7 +1,14 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { getAllProducts } from "@/lib/content-store";
 import { getSupabaseAdmin, throwIfDatabaseError } from "@/lib/supabase";
+
+function generateRfqReference(): string {
+  const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  const codePart = crypto.randomBytes(3).toString("hex").toUpperCase();
+  return `NP-RFQ-${datePart}-${codePart}`;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -83,25 +90,34 @@ export async function POST(request: Request) {
       ? `${destinationPort} [${incoterm}]`
       : destinationPort;
 
-    const formattedNotes = incoterm
-      ? `Preferred Incoterm: ${incoterm}\n${notes}`.trim()
-      : notes;
+    const referenceNumber = generateRfqReference();
+    const formattedNotes = [
+      `RFQ Ref: ${referenceNumber}`,
+      incoterm ? `Preferred Incoterm: ${incoterm}` : "",
+      notes,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
-    const { error } = await getSupabaseAdmin().from("enquiries").insert({
-      full_name: body.fullName.trim(),
-      company_name: body.companyName.trim(),
-      email: body.email.trim(),
-      phone: body.phone.trim(),
-      destination_port: formattedPort,
-      country: country,
-      product_slug: productSlug,
-      product_name: productName,
-      grade: grade,
-      volume: volume,
-      packaging: packaging,
-      notes: formattedNotes,
-      status: "new",
-    });
+    const { data: insertedRow, error } = await getSupabaseAdmin()
+      .from("enquiries")
+      .insert({
+        full_name: body.fullName.trim(),
+        company_name: body.companyName.trim(),
+        email: body.email.trim(),
+        phone: body.phone.trim(),
+        destination_port: formattedPort,
+        country: country,
+        product_slug: productSlug,
+        product_name: productName,
+        grade: grade,
+        volume: volume,
+        packaging: packaging,
+        notes: formattedNotes,
+        status: "new",
+      })
+      .select("id")
+      .single();
     throwIfDatabaseError(error);
 
     // Optional email dispatch (Resend API) and/or notification webhook
@@ -111,10 +127,45 @@ export async function POST(request: Request) {
       .filter(Boolean);
     const resendApiKey = process.env.RESEND_API_KEY?.trim();
 
-    if (resendApiKey && recipientEmails.length > 0) {
+    if (resendApiKey) {
+      const fromAddress =
+        process.env.RFQ_FROM_EMAIL?.trim() || "National Polymers RFQ <onboarding@resend.dev>";
+
+      // 1. Admin / Trading Desk notification to designated recipients
+      if (recipientEmails.length > 0) {
+        try {
+          await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: fromAddress,
+              to: recipientEmails,
+              reply_to: body.email.trim(),
+              subject: `[${referenceNumber}] New RFQ: ${grade} (${productName}) — ${body.companyName.trim()}`,
+              html: `
+                <h2>New Polymer RFQ / Enquiry (${escapeHtml(referenceNumber)})</h2>
+                <p><strong>Enquiry Reference:</strong> ${escapeHtml(referenceNumber)}</p>
+                <p><strong>Company:</strong> ${escapeHtml(body.companyName.trim())}</p>
+                <p><strong>Contact:</strong> ${escapeHtml(body.fullName.trim())} (${escapeHtml(body.email.trim())} / ${escapeHtml(body.phone.trim())})</p>
+                <p><strong>Product Family:</strong> ${escapeHtml(productName)}</p>
+                <p><strong>Grade:</strong> ${escapeHtml(grade)}</p>
+                <p><strong>Volume:</strong> ${escapeHtml(volume)}</p>
+                <p><strong>Packaging:</strong> ${escapeHtml(packaging)}</p>
+                <p><strong>Destination:</strong> ${escapeHtml(formattedPort)}, ${escapeHtml(country)}</p>
+                <p><strong>Notes:</strong><br/>${escapeHtml(notes || "—").replace(/\n/g, "<br/>")}</p>
+              `,
+            }),
+          }).catch(() => {});
+        } catch {
+          // Non-blocking email notification
+        }
+      }
+
+      // 2. Customer acknowledgement email with enquiry reference number
       try {
-        const fromAddress =
-          process.env.RFQ_FROM_EMAIL?.trim() || "National Polymers RFQ <onboarding@resend.dev>";
         await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: {
@@ -123,24 +174,30 @@ export async function POST(request: Request) {
           },
           body: JSON.stringify({
             from: fromAddress,
-            to: recipientEmails,
-            reply_to: body.email.trim(),
-            subject: `New RFQ: ${grade} (${productName}) — ${body.companyName.trim()}`,
+            to: [body.email.trim()],
+            subject: `RFQ Acknowledgement (${referenceNumber}) — National Polymers FZ LLC`,
             html: `
-              <h2>New Polymer RFQ / Enquiry</h2>
-              <p><strong>Company:</strong> ${escapeHtml(body.companyName.trim())}</p>
-              <p><strong>Contact:</strong> ${escapeHtml(body.fullName.trim())} (${escapeHtml(body.email.trim())} / ${escapeHtml(body.phone.trim())})</p>
-              <p><strong>Product Family:</strong> ${escapeHtml(productName)}</p>
-              <p><strong>Grade:</strong> ${escapeHtml(grade)}</p>
-              <p><strong>Volume:</strong> ${escapeHtml(volume)}</p>
-              <p><strong>Packaging:</strong> ${escapeHtml(packaging)}</p>
-              <p><strong>Destination:</strong> ${escapeHtml(formattedPort)}, ${escapeHtml(country)}</p>
-              <p><strong>Notes:</strong><br/>${escapeHtml(notes || "—").replace(/\n/g, "<br/>")}</p>
+              <h2>Thank You for Your Enquiry — National Polymers FZ LLC</h2>
+              <p>Dear ${escapeHtml(body.fullName.trim())},</p>
+              <p>We confirm receipt of your quotation request. Please quote the reference number below in any follow-up correspondence:</p>
+              <p style="font-size:16px;font-weight:bold;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;display:inline-block;">
+                Enquiry Reference: ${escapeHtml(referenceNumber)}
+              </p>
+              <ul>
+                <li><strong>Company:</strong> ${escapeHtml(body.companyName.trim())}</li>
+                <li><strong>Product Family:</strong> ${escapeHtml(productName)}</li>
+                <li><strong>Grade:</strong> ${escapeHtml(grade)}</li>
+                <li><strong>Quantity:</strong> ${escapeHtml(volume)}</li>
+                <li><strong>Packaging:</strong> ${escapeHtml(packaging)}</li>
+                <li><strong>Destination:</strong> ${escapeHtml(formattedPort)}, ${escapeHtml(country)}</li>
+              </ul>
+              <p>Our Dubai commercial trading desk will review allocation, TDS/COA availability, and freight options and respond within 4 business hours.</p>
+              <p>Best regards,<br/><strong>National Polymers FZ LLC — Commercial Trading Desk</strong></p>
             `,
           }),
         }).catch(() => {});
       } catch {
-        // Non-blocking email notification
+        // Non-blocking customer acknowledgement email
       }
     }
 
@@ -152,6 +209,7 @@ export async function POST(request: Request) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             event: "new_rfq_enquiry",
+            referenceNumber,
             fullName: body.fullName.trim(),
             companyName: body.companyName.trim(),
             email: body.email.trim(),
@@ -172,7 +230,14 @@ export async function POST(request: Request) {
       // Non-blocking notification
     }
 
-    return NextResponse.json({ message: "Enquiry submitted successfully." }, { status: 201 });
+    return NextResponse.json(
+      {
+        message: "Enquiry submitted successfully.",
+        referenceNumber,
+        enquiryId: insertedRow?.id || null,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to submit enquiry.";
     return NextResponse.json({ message }, { status: 500 });

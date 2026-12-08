@@ -145,6 +145,11 @@ function dateLabel(date: string) {
   return new Date(date).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" });
 }
 
+function extractRfqRef(enq: AdminEnquiry): string {
+  const match = enq.notes?.match(/RFQ Ref:\s*(NP-RFQ-[A-Z0-9-]+)/i);
+  return match ? match[1].toUpperCase() : `RFQ #${enq.id.slice(0, 8).toUpperCase()}`;
+}
+
 function NoticeBanner({ notice }: { notice: Notice }) {
   if (!notice) return null;
   return (
@@ -2034,6 +2039,9 @@ export default function AdminPanelPage() {
                         {filteredEnquiries.map((enq) => (
                           <tr key={enq.id} className="hover:bg-slate-50/70 transition">
                             <td className="px-5 py-3.5">
+                              <span className="inline-block rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700 mb-1">
+                                {extractRfqRef(enq)}
+                              </span>
                               <p className="font-semibold text-slate-900">{enq.fullName}</p>
                               <p className="text-xs font-medium text-slate-600 flex items-center gap-1 mt-0.5">
                                 <Building2 size={13} className="text-slate-400" />
@@ -2147,8 +2155,8 @@ export default function AdminPanelPage() {
                     <div className="flex items-start justify-between border-b border-slate-100 pb-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
-                            RFQ #{selectedEnquiry.id.slice(0, 8)}
+                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-indigo-700">
+                            {extractRfqRef(selectedEnquiry)}
                           </span>
                           <StatusPill status={selectedEnquiry.status} />
                         </div>

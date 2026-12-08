@@ -343,11 +343,12 @@ export function buildCatalogWorkbook(
   const totalFamilies = products.length;
   const gradesWithTds = publishedGradesList.filter((g) => Boolean(g.tdsUrl && g.tdsUrl.startsWith("http"))).length;
   const verifiedGrades = publishedGradesList.filter((g) => g.status === "Verified").length;
+  const partiallyVerifiedGrades = publishedGradesList.filter((g) => g.status === "Partially Verified").length;
 
   const kpis = [
-    { label: `Total Grades (${publishedGradesList.length} Published)`, val: totalGrades, col: "A" },
+    { label: `Total Grades (${publishedGradesList.length} Published / ${totalGrades - publishedGradesList.length} Internal)`, val: totalGrades, col: "A" },
     { label: "Polymer Families", val: totalFamilies, col: "B" },
-    { label: "Verified Published Grades", val: verifiedGrades, col: "C" },
+    { label: `Verified (${partiallyVerifiedGrades} Partially Verified)`, val: verifiedGrades, col: "C" },
     { label: "Direct PDF TDS Links", val: gradesWithTds, col: "D" },
     { label: "Manufacturer Partners", val: ALL_MANUFACTURER_BRANDS.length, col: "E" },
   ];

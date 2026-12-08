@@ -63,8 +63,10 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
   const [selectedDensityRange, setSelectedDensityRange] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState<"all" | "Verified" | "Partially Verified" | "Pending">("all");
   const [activeTdsGrade, setActiveTdsGrade] = useState<PolymerGrade | null>(null);
-  const [gradesList, setGradesList] = useState<PolymerGrade[]>(
-    initialGrades && initialGrades.length > 0 ? initialGrades : CANDIDATE_GRADES
+  const [gradesList, setGradesList] = useState<PolymerGrade[]>(() =>
+    (initialGrades && initialGrades.length > 0 ? initialGrades : CANDIDATE_GRADES).filter(
+      (g) => g.published !== false
+    )
   );
   const [brandsCatalog, setBrandsCatalog] = useState(ALL_MANUFACTURER_BRANDS);
 
@@ -81,7 +83,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.grades) && data.grades.length > 0) {
-          setGradesList(data.grades);
+          setGradesList(data.grades.filter((g: PolymerGrade) => g.published !== false));
         }
       })
       .catch(() => {});
@@ -163,7 +165,11 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
       lower.includes("request") ||
       lower.includes("pending") ||
       lower.includes("unconfirmed") ||
-      lower.includes("not stated")
+      lower.includes("not stated") ||
+      lower.includes("convention") ||
+      lower.includes("indicative") ||
+      lower.includes("approx") ||
+      lower.includes("vary")
     ) {
       return null;
     }
@@ -176,6 +182,7 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
   // Filtered grades list from dynamic grades
   const filteredGrades = useMemo(() => {
     return gradesList.filter((g) => {
+      if (g.published === false) return false;
       // Search query filter
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();

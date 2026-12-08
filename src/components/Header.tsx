@@ -235,14 +235,16 @@ export const Header: React.FC = () => {
     setMobileMenuOpen(false);
   };
 
-  const [liveGrades, setLiveGrades] = useState<PolymerGrade[]>(CANDIDATE_GRADES);
+  const [liveGrades, setLiveGrades] = useState<PolymerGrade[]>(() =>
+    CANDIDATE_GRADES.filter((g) => g.published !== false)
+  );
 
   useEffect(() => {
     fetch("/api/grades", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data.grades) && data.grades.length > 0) {
-          setLiveGrades(data.grades);
+          setLiveGrades(data.grades.filter((g: PolymerGrade) => g.published !== false));
         }
       })
       .catch(() => {});
