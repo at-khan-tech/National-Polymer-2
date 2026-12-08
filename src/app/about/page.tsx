@@ -324,8 +324,8 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 9. Trade Shows & Exhibitions Showcase (Hidden until exhibition photography is uploaded) */}
-        {/* <TradeShowsGallery /> */}
+        {/* 9. Trade Shows & Exhibitions Showcase (Automatically hidden when empty) */}
+        <TradeShowsGallery />
       </main>
       <Footer />
     </>

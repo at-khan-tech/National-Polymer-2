@@ -152,6 +152,7 @@ export function TradeShowsGallery({
                   src={item.imageUrl}
                   alt={item.title}
                   fill
+                  unoptimized={item.imageUrl.startsWith("http")}
                   className="object-cover transition-transform duration-500 group-hover:scale-108"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 />
@@ -256,6 +257,7 @@ export function TradeShowsGallery({
                 src={activeLightboxItem.imageUrl}
                 alt={activeLightboxItem.title}
                 fill
+                unoptimized={activeLightboxItem.imageUrl.startsWith("http")}
                 className="object-contain"
                 sizes="(max-width: 1024px) 100vw, 60vw"
               />
