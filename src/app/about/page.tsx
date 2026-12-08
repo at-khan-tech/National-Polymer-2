@@ -6,6 +6,22 @@ import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icons";
 import { AboutVideoPlayer } from "@/components/AboutVideoPlayer";
 import { TradeShowsGallery } from "@/components/TradeShowsGallery";
+import { ALL_MANUFACTURER_BRANDS } from "@/data/gradesCatalog";
+
+const ABOUT_PARTNER_NAMES = [
+  "SABIC",
+  "APC",
+  "TASNEE",
+  "NATPET",
+  "SIPCHEM",
+  "Borouge",
+  "QAPCO",
+  "OQ / Luban",
+  "SK Geo Centric",
+  "SIDPEC",
+  "ETHYDCO",
+  "Wankai",
+];
 
 export default function AboutPage() {
   return (
@@ -210,19 +226,55 @@ export default function AboutPage() {
             <h2 className="text-3xl md:text-4xl font-light text-gray-900 mb-6">
               Our Suppliers &amp; Petrochemical Partners
             </h2>
-            <p className="max-w-3xl text-sm sm:text-base text-gray-600 mb-10 leading-relaxed text-justify">
-              We source directly from leading petrochemical refiners and polymer producers across Saudi Arabia and the Middle East (SABIC, APC, TASNEE, NATPET, SIPCHEM, Borouge, QAPCO, OQ), as well as South Korea, Egypt, Vietnam, India, China, North America, and Europe.
-            </p>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <p className="max-w-3xl text-sm sm:text-base text-gray-600 leading-relaxed text-justify">
+                We source directly from leading petrochemical refiners and polymer producers across Saudi Arabia and the Middle East (SABIC, APC, TASNEE, NATPET, SIPCHEM, Borouge, QAPCO, OQ), as well as South Korea, Egypt, Vietnam, India, China, North America, and Europe.
+              </p>
+              <Link
+                href="/manufacturers"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline shrink-0"
+              >
+                View All Manufacturers &rarr;
+              </Link>
+            </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 text-center">
-              {[
-                "SABIC", "APC", "TASNEE", "NATPET", "SIPCHEM", "Borouge",
-                "QAPCO", "OQ / Luban", "SK Geo Centric", "SIDPEC", "ETHYDCO", "Wankai"
-              ].map((brand, i) => (
-                <div key={i} className="p-4 rounded-xl border border-gray-200 bg-gray-50 flex items-center justify-center font-bold text-gray-700 text-xs sm:text-sm hover:border-primary hover:bg-white transition-all">
-                  {brand}
-                </div>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 text-center">
+              {ABOUT_PARTNER_NAMES.map((partnerName) => {
+                const brand = ALL_MANUFACTURER_BRANDS.find(
+                  (b) => b.name.toLowerCase() === partnerName.toLowerCase()
+                );
+                return (
+                  <Link
+                    key={partnerName}
+                    href={`/products?brand=${encodeURIComponent(partnerName)}#grades-explorer`}
+                    className="group p-4 rounded-xl border border-gray-200 bg-white flex flex-col items-center justify-between gap-2.5 hover:border-primary hover:shadow-md transition-all"
+                  >
+                    <div className="relative h-14 w-full flex items-center justify-center rounded-lg bg-slate-50/70 p-2 border border-gray-100">
+                      {brand?.logoUrl ? (
+                        <Image
+                          src={brand.logoUrl}
+                          alt={`${partnerName} official logo`}
+                          fill
+                          sizes="(max-width: 640px) 140px, 160px"
+                          className="object-contain p-1.5 group-hover:scale-105 transition-transform"
+                        />
+                      ) : (
+                        <span className="font-bold text-gray-700 text-xs">{partnerName}</span>
+                      )}
+                    </div>
+                    <div className="w-full">
+                      <span className="block font-bold text-gray-800 text-xs sm:text-sm group-hover:text-primary transition-colors">
+                        {partnerName}
+                      </span>
+                      {brand?.productionOrigin || brand?.origin ? (
+                        <span className="block text-[10px] text-gray-500 mt-0.5 truncate">
+                          {brand.productionOrigin || brand.origin}
+                        </span>
+                      ) : null}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         </section>
