@@ -9,7 +9,7 @@ import { MAIN_NAVIGATION } from "@/data/siteNavigation";
 import { CANDIDATE_GRADES, MAJOR_BRANDS, ALL_MANUFACTURER_BRANDS, type PolymerGrade } from "@/data/gradesCatalog";
 import type { ProductDetail } from "@/data/productsData";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
-import { filterAndRankGrades, scoreTextMatch } from "@/lib/search-utils";
+import { filterAndRankGrades, findDirectGradeMatch, scoreTextMatch } from "@/lib/search-utils";
 
 const SEARCH_CATEGORIES = [
   { name: "Polypropylene (PP)", code: "PP", slug: "pp", keywords: ["pp", "polypropylene", "homopolymer", "copolymer", "raffia", "bopp"] },
@@ -27,6 +27,7 @@ const SEARCH_CATEGORIES = [
 
 function SearchResultsDropdown({
   results,
+  directGrade,
   query,
   onSelect,
   onSubmit,
@@ -36,6 +37,7 @@ function SearchResultsDropdown({
     brands: Array<{ id: string; name: string; fullName: string; origin: string; categories: string[]; logoUrl?: string }>;
     grades: PolymerGrade[];
   };
+  directGrade: PolymerGrade | null;
   query: string;
   onSelect: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -151,17 +153,30 @@ function SearchResultsDropdown({
       )}
 
       {/* Footer */}
-      <div className="bg-gray-50 px-4 py-2.5 border-t border-gray-100 flex items-center justify-between">
+      <div className="bg-gray-50 px-4 py-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-gray-500">
-          Showing matching products, brands &amp; grades
+          {directGrade
+            ? `Press Enter to open ${directGrade.brand} ${directGrade.grade}`
+            : "Click any result to open its page, or view all in Explorer"}
         </span>
-        <button
-          type="button"
-          onClick={onSubmit}
-          className="text-xs font-bold text-primary hover:underline cursor-pointer"
-        >
-          View in Explorer &rarr;
-        </button>
+        <div className="flex items-center gap-3">
+          {directGrade && (
+            <Link
+              href={`/grades/${directGrade.id}`}
+              onClick={onSelect}
+              className="text-xs font-bold text-emerald-700 hover:underline"
+            >
+              Open /grades/{directGrade.id} &rarr;
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={onSubmit}
+            className="text-xs font-bold text-primary hover:underline cursor-pointer"
+          >
+            {directGrade ? "Filter in Explorer" : "View in Explorer \u2192"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -227,14 +242,6 @@ export const Header: React.FC = () => {
 
   const toggleMobileDropdown = (name: string) => {
     setActiveMobileDropdown(activeMobileDropdown === name ? null : name);
-  };
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchQuery.trim()) return;
-    router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}#grades-explorer`);
-    setIsSearchOpen(false);
-    setMobileMenuOpen(false);
   };
 
   const [liveGrades, setLiveGrades] = useState<PolymerGrade[]>(() =>
@@ -354,6 +361,53 @@ export const Header: React.FC = () => {
     };
   }, [searchQuery, liveGrades, liveProducts, allBrandsForSearch]);
 
+  const directGradeMatch = useMemo(() => {
+    if (!searchQuery.trim()) return null;
+    return findDirectGradeMatch(liveGrades, searchQuery);
+  }, [searchQuery, liveGrades]);
+
+  const handleExplorerRedirect = () => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    router.push(`/products?search=${encodeURIComponent(trimmed)}#grades-explorer`);
+    setIsSearchOpen(false);
+    setMobileMenuOpen(false);
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+
+    const qLower = trimmed.toLowerCase();
+    // 1. Open exact/single grade detail page directly (e.g. /grades/apc-h312)
+    if (directGradeMatch) {
+      router.push(`/grades/${directGradeMatch.id}`);
+    } else {
+      // 2. Open exact product/category page if query directly names a single product/category
+      const exactCat = searchResults.categories.find(
+        (c) =>
+          c.code.toLowerCase() === qLower ||
+          c.slug.toLowerCase() === qLower ||
+          c.name.toLowerCase() === qLower
+      );
+      if (exactCat) {
+        router.push(`/products/${exactCat.slug}`);
+      } else if (
+        searchResults.categories.length === 1 &&
+        searchResults.brands.length === 0 &&
+        searchResults.grades.length === 0
+      ) {
+        router.push(`/products/${searchResults.categories[0].slug}`);
+      } else {
+        router.push(`/products?search=${encodeURIComponent(trimmed)}#grades-explorer`);
+      }
+    }
+
+    setIsSearchOpen(false);
+    setMobileMenuOpen(false);
+  };
+
   const { settings } = useSiteSettings();
 
   // Filter navigation items for desktop (exclude Contact Us since it is now the right CTA button, and exclude Blogs if disabled)
@@ -425,12 +479,13 @@ export const Header: React.FC = () => {
                 <div className="fixed top-16 left-3 right-3 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50 text-left normal-case max-h-[75vh] overflow-y-auto animate-news-fade">
                   <SearchResultsDropdown
                     results={searchResults}
+                    directGrade={directGradeMatch}
                     query={searchQuery}
                     onSelect={() => {
                       setIsSearchOpen(false);
                       setMobileMenuOpen(false);
                     }}
-                    onSubmit={handleSearchSubmit}
+                    onSubmit={handleExplorerRedirect}
                   />
                 </div>
               )}
@@ -514,12 +569,13 @@ export const Header: React.FC = () => {
                   <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden z-50 text-left normal-case max-h-[75vh] overflow-y-auto animate-news-fade">
                     <SearchResultsDropdown
                       results={searchResults}
+                      directGrade={directGradeMatch}
                       query={searchQuery}
                       onSelect={() => {
                         setIsSearchOpen(false);
                         setMobileMenuOpen(false);
                       }}
-                      onSubmit={handleSearchSubmit}
+                      onSubmit={handleExplorerRedirect}
                     />
                   </div>
                 )}

@@ -164,3 +164,40 @@ export function scoreTextMatch(fields: Array<string | undefined>, query: string)
 
   return score;
 }
+
+/**
+ * Finds an exact or unambiguous single grade match so pressing Enter in search
+ * opens `/grades/<id>` directly (e.g. "APC H312", "H312", "apc-h312").
+ */
+export function findDirectGradeMatch(
+  grades: PolymerGrade[],
+  query: string
+): PolymerGrade | null {
+  const trimmed = query.trim().toLowerCase();
+  if (!trimmed) return null;
+
+  const normalizedSlug = trimmed.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  const queryCompact = compactText(trimmed);
+
+  const exact = grades.find((g) => {
+    const idLower = g.id.toLowerCase();
+    const gradeCompact = compactText(g.grade || "");
+    const fullCompact = compactText(`${g.brand} ${g.grade}`);
+    const officialCompact = g.officialGradeName ? compactText(g.officialGradeName) : "";
+
+    return (
+      idLower === trimmed ||
+      idLower === normalizedSlug ||
+      (gradeCompact.length >= 2 && gradeCompact === queryCompact) ||
+      (fullCompact.length >= 2 && fullCompact === queryCompact) ||
+      (officialCompact.length >= 2 && officialCompact === queryCompact)
+    );
+  });
+
+  if (exact) return exact;
+
+  const ranked = filterAndRankGrades(grades, trimmed);
+  if (ranked.length === 1) return ranked[0];
+
+  return null;
+}
