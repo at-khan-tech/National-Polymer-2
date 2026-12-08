@@ -22,6 +22,7 @@ import {
   type PolymerGrade,
 } from "@/data/gradesCatalog";
 import { TdsDownloadButton } from "@/components/TdsDownloadButton";
+import { filterAndRankGrades } from "@/lib/search-utils";
 
 interface CategoryMeta {
   code: string;
@@ -230,21 +231,14 @@ export function MobileCustomerJourney({
     return matching.length > 0 ? matching : brandsList;
   }, [selectedCategory, gradesList, brandsList]);
 
-  // Filter grades matching selected brand and category (or search)
+  // Filter grades matching selected brand and category (or multi-word search)
   const finalGrades = useMemo(() => {
-    return gradesList.filter((g) => {
-      if (g.published === false) return false;
-      if (mobileSearch.trim()) {
-        const q = mobileSearch.toLowerCase().trim();
-        return (
-          g.grade.toLowerCase().includes(q) ||
-          g.brand.toLowerCase().includes(q) ||
-          g.category.toLowerCase().includes(q) ||
-          g.subCategory.toLowerCase().includes(q) ||
-          g.application.toLowerCase().includes(q)
-        );
-      }
+    const publishedOnly = gradesList.filter((g) => g.published !== false);
+    if (mobileSearch.trim()) {
+      return filterAndRankGrades(publishedOnly, mobileSearch);
+    }
 
+    return publishedOnly.filter((g) => {
       if (selectedCategory && g.category.toUpperCase() !== selectedCategory) {
         return false;
       }

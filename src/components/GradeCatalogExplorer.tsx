@@ -19,6 +19,7 @@ import {
   trackGradeView,
 } from "@/lib/analytics";
 import { getProductSlugForGrade } from "@/lib/product-grade-linking";
+import { filterAndRankGrades } from "@/lib/search-utils";
 
 interface GradeCatalogExplorerProps {
   initialBrand?: string;
@@ -166,22 +167,17 @@ export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({
     return isNaN(val) ? null : val;
   };
 
-  // Filtered grades list from dynamic grades
+  // Filtered grades list from dynamic grades (supports multi-word & relevance ranking)
   const filteredGrades = useMemo(() => {
-    return gradesList.filter((g) => {
+    const baseGrades = searchQuery.trim()
+      ? filterAndRankGrades(
+          gradesList.filter((g) => g.published !== false),
+          searchQuery
+        )
+      : gradesList;
+
+    return baseGrades.filter((g) => {
       if (g.published === false) return false;
-      // Search query filter
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const match =
-          g.grade.toLowerCase().includes(query) ||
-          g.brand.toLowerCase().includes(query) ||
-          g.category.toLowerCase().includes(query) ||
-          g.subCategory.toLowerCase().includes(query) ||
-          g.application.toLowerCase().includes(query) ||
-          g.origin.toLowerCase().includes(query);
-        if (!match) return false;
-      }
 
       // Brand filter (smart multi-alias & keyword matching)
       if (selectedBrand && selectedBrand !== "all") {

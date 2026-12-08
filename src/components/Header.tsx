@@ -7,7 +7,9 @@ import { useRouter, usePathname } from "next/navigation";
 import { Icon } from "./Icons";
 import { MAIN_NAVIGATION } from "@/data/siteNavigation";
 import { CANDIDATE_GRADES, MAJOR_BRANDS, ALL_MANUFACTURER_BRANDS, type PolymerGrade } from "@/data/gradesCatalog";
+import type { ProductDetail } from "@/data/productsData";
 import { useSiteSettings } from "@/context/SiteSettingsContext";
+import { filterAndRankGrades, scoreTextMatch } from "@/lib/search-utils";
 
 const SEARCH_CATEGORIES = [
   { name: "Polypropylene (PP)", code: "PP", slug: "pp", keywords: ["pp", "polypropylene", "homopolymer", "copolymer", "raffia", "bopp"] },
@@ -238,6 +240,7 @@ export const Header: React.FC = () => {
   const [liveGrades, setLiveGrades] = useState<PolymerGrade[]>(() =>
     CANDIDATE_GRADES.filter((g) => g.published !== false)
   );
+  const [liveProducts, setLiveProducts] = useState<ProductDetail[]>([]);
 
   useEffect(() => {
     fetch("/api/grades", { cache: "no-store" })
@@ -245,6 +248,15 @@ export const Header: React.FC = () => {
       .then((data) => {
         if (Array.isArray(data.grades) && data.grades.length > 0) {
           setLiveGrades(data.grades.filter((g: PolymerGrade) => g.published !== false));
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/products", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setLiveProducts(data.products);
         }
       })
       .catch(() => {});
@@ -280,12 +292,19 @@ export const Header: React.FC = () => {
     return Array.from(brandMap.values());
   }, [liveGrades]);
 
-  // Predictive search matches across brands, categories and grade numbers (dynamic)
+  // Predictive search matches across brands, categories, live products, and grades (multi-word & relevance ranked)
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return { categories: [], brands: [], grades: [] };
 
-    // Dynamically include any custom categories present in live grades
+    // Dynamically include any live products & custom categories from live grades
+    const productEntries = liveProducts.map((p) => ({
+      name: p.name,
+      code: p.category.slice(0, 6).toUpperCase() || p.slug.toUpperCase(),
+      slug: p.slug,
+      keywords: [p.name.toLowerCase(), p.slug.toLowerCase(), p.category.toLowerCase(), p.tagline.toLowerCase()],
+    }));
+
     const customCategories = liveGrades
       .map((g) => g.category)
       .filter((cat, idx, arr) => cat && arr.indexOf(cat) === idx)
@@ -297,41 +316,43 @@ export const Header: React.FC = () => {
         keywords: [cat.toLowerCase()],
       }));
 
-    const allSearchCategories = [...SEARCH_CATEGORIES, ...customCategories];
+    const catBySlug = new Map<string, { name: string; code: string; slug: string; keywords: string[] }>();
+    [...SEARCH_CATEGORIES, ...productEntries, ...customCategories].forEach((entry) => {
+      const key = `${entry.slug}::${entry.code.toLowerCase()}`;
+      if (!catBySlug.has(key)) {
+        catBySlug.set(key, entry);
+      }
+    });
+    const allSearchCategories = Array.from(catBySlug.values());
 
-    const matchedCategories = allSearchCategories.filter((cat) => {
-      return (
-        cat.code.toLowerCase().includes(q) ||
-        cat.name.toLowerCase().includes(q) ||
-        cat.keywords.some((kw) => kw.includes(q) || q.includes(kw))
-      );
-    }).slice(0, 3);
+    const matchedCategories = allSearchCategories
+      .map((cat) => ({
+        item: cat,
+        score: scoreTextMatch([cat.code, cat.name, cat.slug, ...cat.keywords], q),
+      }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((x) => x.item);
 
-    const matchedBrands = allBrandsForSearch.filter((b) => {
-      return (
-        b.name.toLowerCase().includes(q) ||
-        b.fullName.toLowerCase().includes(q) ||
-        b.origin.toLowerCase().includes(q) ||
-        b.categories.some((c) => c.toLowerCase().includes(q))
-      );
-    }).slice(0, 4);
+    const matchedBrands = allBrandsForSearch
+      .map((b) => ({
+        item: b,
+        score: scoreTextMatch([b.name, b.fullName, b.origin, ...b.categories], q),
+      }))
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4)
+      .map((x) => x.item);
 
-    const matchedGrades = liveGrades.filter((g) => {
-      return (
-        g.grade.toLowerCase().includes(q) ||
-        g.brand.toLowerCase().includes(q) ||
-        g.category.toLowerCase().includes(q) ||
-        g.subCategory.toLowerCase().includes(q) ||
-        g.application.toLowerCase().includes(q)
-      );
-    }).slice(0, 8);
+    const matchedGrades = filterAndRankGrades(liveGrades, q).slice(0, 8);
 
     return {
       categories: matchedCategories,
       brands: matchedBrands,
       grades: matchedGrades,
     };
-  }, [searchQuery, liveGrades, allBrandsForSearch]);
+  }, [searchQuery, liveGrades, liveProducts, allBrandsForSearch]);
 
   const { settings } = useSiteSettings();
 
