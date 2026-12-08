@@ -429,11 +429,11 @@ export default function AdminPanelPage() {
 
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return posts.filter((post) => !query || [post.title, post.category, post.author, ...post.tags].some((value) => value.toLowerCase().includes(query)));
+    return posts.filter((post) => !query || [post.title, post.category, post.author, ...(post.tags || [])].some((value) => value?.toLowerCase().includes(query)));
   }, [posts, search]);
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return products.filter((product) => !query || [product.name, product.category, product.tagline].some((value) => value.toLowerCase().includes(query)));
+    return products.filter((product) => !query || [product.name, product.category, product.tagline].some((value) => value?.toLowerCase().includes(query)));
   }, [products, search]);
   const allAvailableCategories = useMemo(() => {
     const defaultCats = ["PP", "HDPE", "MDPE", "LDPE", "LLDPE", "PVC", "PET", "PS", "EVA", "Recycled", "Engineering"];

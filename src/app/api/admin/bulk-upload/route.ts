@@ -54,10 +54,12 @@ function getCellString(val: any): string {
   return String(val).trim();
 }
 
-// Flexible header key matching
-function findHeaderIndex(headers: string[], keywords: string[]): number {
+// Flexible header key matching (safe for sparse 1-based ExcelJS header arrays)
+function findHeaderIndex(headers: (string | undefined)[], keywords: string[]): number {
   return headers.findIndex((h) => {
+    if (!h || typeof h !== "string") return false;
     const clean = h.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!clean) return false;
     return keywords.some((kw) => clean.includes(kw.toLowerCase().replace(/[^a-z0-9]/g, "")));
   });
 }
