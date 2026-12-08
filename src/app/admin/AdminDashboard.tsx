@@ -46,7 +46,7 @@ import type { ProductDetail } from "@/data/productsData";
 import type { PolymerGrade } from "@/data/gradesCatalog";
 import type { AdminEnquiry, AdminOrder, ContentCategory, EnquiryStatus, OrderStatus, SiteSettings } from "@/lib/content-store";
 import { ImageUploadField } from "@/components/ImageUploadField";
-import { BulkUploadModal } from "./BulkUploadModal";
+import { BulkUploadModal, RecentBulkUploadsPanel, type BulkUploadBatchSummary } from "./BulkUploadModal";
 import { ExhibitionsManager } from "./ExhibitionsManager";
 import { ManufacturersManager } from "./ManufacturersManager";
 import { AnalyticsSummaryPanel } from "./AnalyticsSummaryPanel";
@@ -263,11 +263,13 @@ export default function AdminPanelPage() {
   const [bulkUploadPreview, setBulkUploadPreview] = useState<any[] | null>(null);
   const [bulkUploadSummary, setBulkUploadSummary] = useState<{ totalRows: number; validRows: number; target: string } | null>(null);
   const [bulkUploadNotice, setBulkUploadNotice] = useState<Notice>(null);
+  const [bulkUploadBatches, setBulkUploadBatches] = useState<BulkUploadBatchSummary[]>([]);
+  const [revertingBatchId, setRevertingBatchId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setLoadError("");
     try {
-      const [blogResult, productResult, categoryResult, orderResult, gradeResult, enquiryResult, settingsResult] = await Promise.all([
+      const [blogResult, productResult, categoryResult, orderResult, gradeResult, enquiryResult, settingsResult, bulkHistoryResult] = await Promise.all([
         fetch("/api/admin/blogs", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load posts.")),
         fetch("/api/products", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load products.")),
         fetch("/api/admin/categories", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load categories.")),
@@ -275,6 +277,7 @@ export default function AdminPanelPage() {
         fetch("/api/admin/grades", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load grades.")).catch(() => ({ grades: [] })),
         fetch("/api/admin/enquiries", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load enquiries.")).catch(() => ({ enquiries: [] })),
         fetch("/api/settings", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load settings.")).catch(() => ({ settings: { blogsEnabled: false } })),
+        fetch("/api/admin/bulk-upload", { cache: "no-store" }).then((response) => readResponse(response, "Unable to load bulk upload history.")).catch(() => ({ batches: [] })),
       ]);
       setPosts(blogResult.blogs as BlogPost[]);
       setProducts(productResult.products as ProductDetail[]);
@@ -283,6 +286,7 @@ export default function AdminPanelPage() {
       setGrades((gradeResult.grades as PolymerGrade[]) || []);
       setEnquiries((enquiryResult.enquiries as AdminEnquiry[]) || []);
       setSiteSettings((settingsResult.settings as SiteSettings) || { blogsEnabled: false });
+      setBulkUploadBatches((bulkHistoryResult.batches as BulkUploadBatchSummary[]) || []);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "Unable to load admin data.");
     } finally {
@@ -357,6 +361,9 @@ export default function AdminPanelPage() {
         message: data.message || "Bulk import completed successfully!",
       });
       setBulkUploadPreview(null);
+      if (Array.isArray(data.batches)) {
+        setBulkUploadBatches(data.batches as BulkUploadBatchSummary[]);
+      }
 
       // Refresh data across the entire admin dashboard
       await loadData();
@@ -367,6 +374,45 @@ export default function AdminPanelPage() {
       });
     } finally {
       setBulkUploadLoading(false);
+    }
+  };
+
+  const handleRevertBulkBatch = async (batch: BulkUploadBatchSummary) => {
+    const confirmed = window.confirm(
+      `Delete & revert recent ${batch.target} upload "${batch.fileName}"?\n\nThis will remove ${batch.addedCount} newly added items and restore ${batch.updatedCount} updated items from this upload. Older data will remain untouched.`
+    );
+    if (!confirmed) return;
+
+    setRevertingBatchId(batch.id);
+    setBulkUploadNotice(null);
+    if (batch.target === "products") setProductNotice(null);
+    else setGradeNotice(null);
+
+    try {
+      const res = await fetch(`/api/admin/bulk-upload?batchId=${encodeURIComponent(batch.id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || "Unable to revert bulk upload.");
+      }
+
+      if (Array.isArray(data.batches)) {
+        setBulkUploadBatches(data.batches as BulkUploadBatchSummary[]);
+      }
+      const msg = data.message || "Recent bulk upload deleted & reverted safely.";
+      setBulkUploadNotice({ type: "success", message: msg });
+      if (batch.target === "products") setProductNotice({ type: "success", message: msg });
+      else setGradeNotice({ type: "success", message: msg });
+
+      await loadData();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unable to revert bulk upload.";
+      setBulkUploadNotice({ type: "error", message: msg });
+      if (batch.target === "products") setProductNotice({ type: "error", message: msg });
+      else setGradeNotice({ type: "error", message: msg });
+    } finally {
+      setRevertingBatchId(null);
     }
   };
 
@@ -1200,6 +1246,17 @@ export default function AdminPanelPage() {
                   </button>
                 }
               />
+              {bulkUploadBatches.some((b) => b.target === "products") && (
+                <div className="mb-5">
+                  <RecentBulkUploadsPanel
+                    target="products"
+                    batches={bulkUploadBatches}
+                    revertingBatchId={revertingBatchId}
+                    onRevertBatch={handleRevertBulkBatch}
+                    limit={5}
+                  />
+                </div>
+              )}
               <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
                 <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                   <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4"><div><h2 className="text-sm font-semibold">Product catalog</h2><p className="mt-1 text-xs text-slate-500">{filteredProducts.length} products</p></div><label className="relative sm:hidden"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search" className="w-36 rounded-lg border border-slate-200 py-2 pl-9 pr-2 text-xs" /></label></div>
@@ -1269,6 +1326,14 @@ export default function AdminPanelPage() {
 
               {/* Status Notice Banner */}
               <NoticeBanner notice={gradeNotice} />
+
+              <RecentBulkUploadsPanel
+                target="grades"
+                batches={bulkUploadBatches}
+                revertingBatchId={revertingBatchId}
+                onRevertBatch={handleRevertBulkBatch}
+                limit={5}
+              />
 
               {/* Category Filter Tabs */}
               <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
@@ -2373,6 +2438,9 @@ export default function AdminPanelPage() {
             loading={bulkUploadLoading}
             notice={bulkUploadNotice}
             onSubmit={handleBulkImportSubmit}
+            recentBatches={bulkUploadBatches}
+            revertingBatchId={revertingBatchId}
+            onRevertBatch={handleRevertBulkBatch}
           />
         </main>
       </div>

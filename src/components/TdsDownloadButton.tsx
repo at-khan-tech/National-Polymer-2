@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Download, FileText, Check, Loader2 } from "lucide-react";
 import type { PolymerGrade } from "@/data/gradesCatalog";
 import { trackTdsDownload, trackTdsRequest } from "@/lib/analytics";
+import { getProductSlugForGrade } from "@/lib/product-grade-linking";
 
 interface TdsDownloadButtonProps {
   grade: PolymerGrade;
@@ -28,21 +29,7 @@ export const TdsDownloadButton: React.FC<TdsDownloadButtonProps> = ({
     // If enquiry lead, route to enquiry form
     if (grade.tdsStatus === "request" || grade.tdsStatus === "pending") {
       trackTdsRequest(grade.grade, grade.brand, grade.category);
-      const slugMap: Record<string, string> = {
-        PP: "pp",
-        HDPE: "pe",
-        MDPE: "pe",
-        LDPE: "pe",
-        LLDPE: "pe",
-        PVC: "pvc",
-        PET: "pet",
-        PS: "ps",
-        EVA: "eva",
-        "Masterbatch & Additives": "masterbatch-additives",
-        Engineering: "engineering-plastics",
-        Recycled: "recycled-polymers",
-      };
-      const productSlug = slugMap[grade.category] || grade.category.toLowerCase();
+      const productSlug = getProductSlugForGrade(grade);
       const enquiryUrl = `/enquiry?product=${productSlug}&grade=${encodeURIComponent(
         grade.grade
       )}&brand=${encodeURIComponent(grade.brand)}&origin=${encodeURIComponent(

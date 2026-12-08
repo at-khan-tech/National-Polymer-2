@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icons";
 import { getAllProducts, getAllGrades, getAllManufacturers } from "@/lib/content-store";
 import { GradeCatalogExplorer } from "@/components/GradeCatalogExplorer";
+import { gradeMatchesProduct } from "@/lib/product-grade-linking";
 
 export const dynamic = "force-dynamic";
 
@@ -226,17 +227,9 @@ export default async function ProductsPage() {
               {products
                 .filter((p) => !["near-prime", "off-grade", "recycled"].includes(p.slug))
                 .map((product) => {
-                const familyGradesCount = allGrades.filter((g) => {
-                  if (product.slug === "pp") return g.category === "PP";
-                  if (product.slug === "pe") return ["HDPE", "MDPE", "LDPE", "LLDPE"].includes(g.category);
-                  if (product.slug === "pvc") return g.category === "PVC";
-                  if (product.slug === "pet") return g.category === "PET";
-                  if (product.slug === "ps") return g.category === "PS";
-                  if (product.slug === "eva") return g.category === "EVA";
-                  if (product.slug === "masterbatch-additives") return g.category === "Masterbatch";
-                  if (product.slug === "engineering-plastics") return g.category === "Engineering";
-                  return false;
-                }).length;
+                const familyGradesCount = allGrades.filter((g) =>
+                  gradeMatchesProduct(g, product)
+                ).length;
 
                 return (
                   <article

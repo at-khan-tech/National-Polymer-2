@@ -1,9 +1,84 @@
 "use client";
 
 import React from "react";
-import { Check, Boxes, Layers, FileSpreadsheet, Upload, X } from "lucide-react";
+import { Check, Boxes, Layers, FileSpreadsheet, RotateCcw, Trash2, Upload, X } from "lucide-react";
 
 export type BulkNotice = { type: "success" | "error"; message: string } | null;
+
+export interface BulkUploadBatchSummary {
+  id: string;
+  target: "grades" | "products";
+  mode: "merge" | "replace";
+  fileName: string;
+  createdAt: string;
+  addedCount: number;
+  updatedCount: number;
+  totalImported: number;
+}
+
+export function RecentBulkUploadsPanel({
+  target,
+  batches,
+  revertingBatchId,
+  onRevertBatch,
+  limit,
+}: {
+  target: "grades" | "products";
+  batches: BulkUploadBatchSummary[];
+  revertingBatchId: string | null;
+  onRevertBatch: (batch: BulkUploadBatchSummary) => void | Promise<void>;
+  limit?: number;
+}) {
+  const filtered = batches.filter((b) => b.target === target);
+  const visible = typeof limit === "number" ? filtered.slice(0, limit) : filtered;
+  if (visible.length === 0) return null;
+
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div className="flex items-center gap-2">
+          <RotateCcw size={15} className="text-amber-700" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-amber-900">
+            Recent {target === "grades" ? "Grade" : "Product"} Bulk Uploads (Safe Delete / Undo)
+          </h4>
+        </div>
+        <span className="text-[11px] text-amber-800">
+          Deletes only that upload without affecting older records
+        </span>
+      </div>
+      <div className="space-y-2 max-h-44 overflow-y-auto">
+        {visible.map((batch) => (
+          <div
+            key={batch.id}
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-white px-3.5 py-2 text-xs"
+          >
+            <div className="min-w-0">
+              <p className="font-semibold text-slate-900 truncate">{batch.fileName}</p>
+              <p className="text-[11px] text-slate-500">
+                {new Date(batch.createdAt).toLocaleString("en-IN", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}{" "}
+                · {batch.addedCount} added, {batch.updatedCount} updated ({batch.mode})
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={revertingBatchId === batch.id}
+              onClick={() => void onRevertBatch(batch)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-100 transition cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 size={13} />
+              <span>
+                {revertingBatchId === batch.id ? "Reverting..." : "Delete This Upload"}
+              </span>
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface BulkUploadModalProps {
   isOpen: boolean;
@@ -19,6 +94,9 @@ interface BulkUploadModalProps {
   loading: boolean;
   notice: BulkNotice;
   onSubmit: () => void | Promise<void>;
+  recentBatches?: BulkUploadBatchSummary[];
+  revertingBatchId?: string | null;
+  onRevertBatch?: (batch: BulkUploadBatchSummary) => void | Promise<void>;
 }
 
 export function BulkUploadModal({
@@ -35,6 +113,9 @@ export function BulkUploadModal({
   loading,
   notice,
   onSubmit,
+  recentBatches = [],
+  revertingBatchId = null,
+  onRevertBatch,
 }: BulkUploadModalProps) {
   if (!isOpen) return null;
 
@@ -302,6 +383,16 @@ export function BulkUploadModal({
                 </table>
               </div>
             </div>
+          )}
+
+          {/* Recent Bulk Uploads (Undo / Delete Batch Safely) */}
+          {onRevertBatch && (
+            <RecentBulkUploadsPanel
+              target={target}
+              batches={recentBatches}
+              revertingBatchId={revertingBatchId}
+              onRevertBatch={onRevertBatch}
+            />
           )}
         </div>
 

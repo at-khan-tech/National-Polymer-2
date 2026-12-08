@@ -1,15 +1,37 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
+  deleteProduct,
   getAllGrades,
   getAllProducts,
   saveAllGrades,
   saveAllProducts,
 } from "@/lib/content-store";
+import {
+  getBulkUploadHistory,
+  recordBulkUploadBatch,
+  saveBulkUploadHistory,
+  type BulkUploadBatch,
+} from "@/lib/bulk-upload-history";
+import { getProductSlugForGrade } from "@/lib/product-grade-linking";
 import type { PolymerGrade } from "@/data/gradesCatalog";
 import type { ProductDetail } from "@/data/productsData";
 
 export const dynamic = "force-dynamic";
+
+function serializeBatchSummary(batch: BulkUploadBatch) {
+  return {
+    id: batch.id,
+    target: batch.target,
+    mode: batch.mode,
+    fileName: batch.fileName,
+    createdAt: batch.createdAt,
+    addedCount: batch.addedCount,
+    updatedCount: batch.updatedCount,
+    totalImported: batch.totalImported,
+  };
+}
 
 function toSlug(str: string): string {
   return str
@@ -40,23 +62,109 @@ function findHeaderIndex(headers: string[], keywords: string[]): number {
   });
 }
 
-function getProductSlugForCategory(cat: string): string {
-  const c = (cat || "").toUpperCase();
-  if (c.includes("PP")) return "pp";
-  if (c.includes("HDPE") || c.includes("LDPE") || c.includes("LLDPE") || c === "PE") return "pe";
-  if (c.includes("PVC")) return "pvc";
-  if (c.includes("PET")) return "pet";
-  if (c.includes("PS")) return "ps";
-  if (c.includes("EVA")) return "eva";
-  if (c.includes("MASTERBATCH") || c.includes("ADDITIVE")) return "masterbatch-additives";
-  if (c.includes("ENGINEERING") || c.includes("PC") || c.includes("ABS")) return "engineering-plastics";
-  if (c.includes("RECYCLED")) return "recycled";
-  if (c.includes("NEAR-PRIME")) return "near-prime";
-  if (c.includes("OFF-GRADE")) return "off-grade";
-  return c.toLowerCase();
+export async function GET() {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ message: "Admin sign-in is required." }, { status: 401 });
+  }
+
+  try {
+    const batches = await getBulkUploadHistory();
+    return NextResponse.json({
+      ok: true,
+      batches: batches.map(serializeBatchSummary),
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "Failed to load bulk upload history.";
+    return NextResponse.json({ message: msg }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ message: "Admin sign-in is required." }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(request.url);
+    const batchId = searchParams.get("batchId")?.trim();
+    if (!batchId) {
+      return NextResponse.json({ message: "batchId query parameter is required." }, { status: 400 });
+    }
+
+    const history = await getBulkUploadHistory();
+    const batch = history.find((b) => b.id === batchId);
+    if (!batch) {
+      return NextResponse.json({ message: "Bulk upload batch not found." }, { status: 404 });
+    }
+
+    if (batch.target === "grades") {
+      const currentGrades = await getAllGrades({ includeArchived: true });
+      const prevItems = (batch.previousItems || []) as unknown as PolymerGrade[];
+
+      let nextGrades: PolymerGrade[];
+      if (batch.mode === "replace") {
+        nextGrades = prevItems;
+      } else {
+        const addedSet = new Set(batch.addedIds.map((id) => id.toLowerCase()));
+        const prevMap = new Map(prevItems.map((g) => [g.id.toLowerCase(), g]));
+        nextGrades = currentGrades
+          .filter((g) => !addedSet.has(g.id.toLowerCase()))
+          .map((g) => prevMap.get(g.id.toLowerCase()) ?? g);
+
+        // Restore any overwritten items that may have been removed afterwards
+        const currentIds = new Set(nextGrades.map((g) => g.id.toLowerCase()));
+        prevItems.forEach((prev) => {
+          if (!currentIds.has(prev.id.toLowerCase())) {
+            nextGrades.push(prev);
+          }
+        });
+      }
+
+      await saveAllGrades(nextGrades);
+    } else {
+      const currentProducts = await getAllProducts();
+      const prevItems = (batch.previousItems || []) as unknown as ProductDetail[];
+
+      if (batch.mode === "replace") {
+        const prevSlugSet = new Set(prevItems.map((p) => p.slug.toLowerCase()));
+        for (const p of currentProducts) {
+          if (!prevSlugSet.has(p.slug.toLowerCase())) {
+            await deleteProduct(p.slug).catch(() => {});
+          }
+        }
+        if (prevItems.length > 0) {
+          await saveAllProducts(prevItems);
+        }
+      } else {
+        for (const addedSlug of batch.addedIds) {
+          await deleteProduct(addedSlug).catch(() => {});
+        }
+        if (prevItems.length > 0) {
+          await saveAllProducts(prevItems);
+        }
+      }
+    }
+
+    const remaining = history.filter((b) => b.id !== batchId);
+    await saveBulkUploadHistory(remaining);
+
+    return NextResponse.json({
+      ok: true,
+      revertedBatchId: batchId,
+      batches: remaining.map(serializeBatchSummary),
+      message: `Reverted "${batch.fileName}" (${batch.addedCount} added removed, ${batch.updatedCount} updated restored). Older data remained untouched.`,
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "Failed to revert bulk upload batch.";
+    return NextResponse.json({ message: msg }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ message: "Admin sign-in is required." }, { status: 401 });
+  }
+
   try {
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
@@ -134,6 +242,7 @@ export async function POST(request: Request) {
         const sheetNameUpper = sheet.name.toUpperCase();
         let defaultCategory = "PP";
         if (sheetNameUpper.includes("HDPE")) defaultCategory = "HDPE";
+        else if (sheetNameUpper.includes("MDPE")) defaultCategory = "MDPE";
         else if (sheetNameUpper.includes("LLDPE")) defaultCategory = "LLDPE";
         else if (sheetNameUpper.includes("LDPE")) defaultCategory = "LDPE";
         else if (sheetNameUpper.includes("PVC")) defaultCategory = "PVC";
@@ -143,6 +252,8 @@ export async function POST(request: Request) {
         else if (sheetNameUpper.includes("MASTERBATCH")) defaultCategory = "Masterbatch";
         else if (sheetNameUpper.includes("RECYCLED")) defaultCategory = "Recycled";
         else if (sheetNameUpper.includes("ENGINEERING")) defaultCategory = "Engineering";
+
+        const allProductsForLinking = await getAllProducts();
 
         for (let r = 2; r <= sheet.rowCount; r++) {
           const row = sheet.getRow(r);
@@ -175,8 +286,13 @@ export async function POST(request: Request) {
             : "MFR") as PolymerGrade["flowPropertyType"];
           const availability = (availIdx !== -1 ? getCellString(row.getCell(availIdx).value) : "Availability on request") || "Availability on request";
           const rawStatus = statusIdx !== -1 ? getCellString(row.getCell(statusIdx).value) : "";
-          const status: "Verified" | "Pending" =
-            rawStatus.toLowerCase() === "verified" ? "Verified" : "Pending";
+          const statusLower = rawStatus.toLowerCase();
+          const status: "Verified" | "Partially Verified" | "Pending" =
+            statusLower.includes("partially")
+              ? "Partially Verified"
+              : statusLower.includes("verified")
+              ? "Verified"
+              : "Pending";
 
           let tdsUrl = tdsIdx !== -1 ? getCellString(row.getCell(tdsIdx).value) : "";
           if (tdsUrl && !tdsUrl.startsWith("http")) tdsUrl = "";
@@ -188,7 +304,7 @@ export async function POST(request: Request) {
           const featuresVal = featuresIdx !== -1 ? getCellString(row.getCell(featuresIdx).value) : "";
           const combinedNotes = [notesVal, featuresVal ? `Features: ${featuresVal}` : ""].filter(Boolean).join(" ");
 
-          const productSlug = getProductSlugForCategory(category);
+          const productSlug = getProductSlugForGrade({ category: category as PolymerGrade["category"] }, allProductsForLinking);
 
           parsedGrades.push({
             id: `${toSlug(brand)}-${toSlug(gradeCode)}`,
@@ -205,6 +321,7 @@ export async function POST(request: Request) {
             paymentTerms,
             availability,
             status,
+            published: true,
             tdsStatus,
             tdsUrl: tdsUrl || undefined,
             vaContent: (vaIdx !== -1 ? getCellString(row.getCell(vaIdx).value) : "") || undefined,
@@ -233,13 +350,16 @@ export async function POST(request: Request) {
           });
         }
 
-        // Execute Commit
-        const currentGrades = await getAllGrades();
+        // Execute Commit (include archived records so they are never lost during bulk merge)
+        const currentGrades = await getAllGrades({ includeArchived: true });
         let finalGrades: PolymerGrade[] = [];
         let added = 0;
         let updated = 0;
+        const addedIds: string[] = [];
+        const previousItems: PolymerGrade[] = [];
 
         if (mode === "replace") {
+          previousItems.push(...currentGrades);
           finalGrades = parsedGrades;
           added = parsedGrades.length;
         } else {
@@ -247,12 +367,19 @@ export async function POST(request: Request) {
           const map = new Map<string, PolymerGrade>();
           currentGrades.forEach((g) => map.set(g.id.toLowerCase(), g));
 
+          const seenUpdated = new Set<string>();
           parsedGrades.forEach((g) => {
-            if (map.has(g.id.toLowerCase())) {
-              map.set(g.id.toLowerCase(), { ...map.get(g.id.toLowerCase())!, ...g });
+            const key = g.id.toLowerCase();
+            if (map.has(key)) {
+              if (!seenUpdated.has(key)) {
+                previousItems.push(map.get(key)!);
+                seenUpdated.add(key);
+              }
+              map.set(key, { ...map.get(key)!, ...g });
               updated++;
             } else {
-              map.set(g.id.toLowerCase(), g);
+              addedIds.push(g.id);
+              map.set(key, g);
               added++;
             }
           });
@@ -260,7 +387,19 @@ export async function POST(request: Request) {
           finalGrades = Array.from(map.values());
         }
 
+        const recordedBatch = await recordBulkUploadBatch({
+          target: "grades",
+          mode: mode === "replace" ? "replace" : "merge",
+          fileName: file.name || "grades-upload.xlsx",
+          addedIds,
+          previousItems: previousItems as unknown as Record<string, unknown>[],
+          addedCount: added,
+          updatedCount: updated,
+          totalImported: parsedGrades.length,
+        });
+
         await saveAllGrades(finalGrades);
+        const allBatches = await getBulkUploadHistory();
 
         return NextResponse.json({
           ok: true,
@@ -269,6 +408,8 @@ export async function POST(request: Request) {
           added,
           updated,
           totalCatalogCount: finalGrades.length,
+          batch: serializeBatchSummary(recordedBatch),
+          batches: allBatches.map(serializeBatchSummary),
           message: `Successfully processed ${parsedGrades.length} polymer grades (${added} added, ${updated} updated) across all sheets. All linked to parent products.`,
         });
       }
@@ -358,18 +499,33 @@ export async function POST(request: Request) {
     let finalProducts: ProductDetail[] = [];
     let added = 0;
     let updated = 0;
+    const addedIds: string[] = [];
+    const previousItems: ProductDetail[] = [];
 
     if (mode === "replace") {
+      previousItems.push(...currentProducts);
+      const nextSlugs = new Set(parsedProducts.map((p) => p.slug.toLowerCase()));
+      for (const oldProd of currentProducts) {
+        if (!nextSlugs.has(oldProd.slug.toLowerCase())) {
+          await deleteProduct(oldProd.slug).catch(() => {});
+        }
+      }
       finalProducts = parsedProducts;
       added = parsedProducts.length;
     } else {
       const map = new Map<string, ProductDetail>();
       currentProducts.forEach((p) => map.set(p.slug.toLowerCase(), p));
 
+      const seenUpdated = new Set<string>();
       parsedProducts.forEach((p) => {
-        if (map.has(p.slug.toLowerCase())) {
-          const old = map.get(p.slug.toLowerCase())!;
-          map.set(p.slug.toLowerCase(), {
+        const key = p.slug.toLowerCase();
+        if (map.has(key)) {
+          const old = map.get(key)!;
+          if (!seenUpdated.has(key)) {
+            previousItems.push(old);
+            seenUpdated.add(key);
+          }
+          map.set(key, {
             ...old,
             ...p,
             specs: old.specs.length > 0 ? old.specs : p.specs,
@@ -377,7 +533,8 @@ export async function POST(request: Request) {
           });
           updated++;
         } else {
-          map.set(p.slug.toLowerCase(), p);
+          addedIds.push(p.slug);
+          map.set(key, p);
           added++;
         }
       });
@@ -385,7 +542,19 @@ export async function POST(request: Request) {
       finalProducts = Array.from(map.values());
     }
 
+    const recordedBatch = await recordBulkUploadBatch({
+      target: "products",
+      mode: mode === "replace" ? "replace" : "merge",
+      fileName: file.name || "products-upload.xlsx",
+      addedIds,
+      previousItems: previousItems as unknown as Record<string, unknown>[],
+      addedCount: added,
+      updatedCount: updated,
+      totalImported: parsedProducts.length,
+    });
+
     await saveAllProducts(finalProducts);
+    const allBatches = await getBulkUploadHistory();
 
     return NextResponse.json({
       ok: true,
@@ -394,6 +563,8 @@ export async function POST(request: Request) {
       added,
       updated,
       totalCatalogCount: finalProducts.length,
+      batch: serializeBatchSummary(recordedBatch),
+      batches: allBatches.map(serializeBatchSummary),
       message: `Successfully processed ${parsedProducts.length} product families (${added} added, ${updated} updated).`,
     });
   } catch (error) {

@@ -6,6 +6,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icons";
 import { getAllProducts, getAllGrades } from "@/lib/content-store";
+import { gradeMatchesProduct } from "@/lib/product-grade-linking";
 
 export const dynamic = "force-dynamic";
 
@@ -25,21 +26,7 @@ export default async function ProductInnerPage({ params }: PageProps) {
     notFound();
   }
 
-  const categoryKeywords =
-    slug === "pp"
-      ? ["PP"]
-      : slug === "pe"
-      ? ["HDPE", "LDPE", "LLDPE", "PE"]
-      : slug === "masterbatch-additives"
-      ? ["MASTERBATCH"]
-      : slug === "engineering-plastics"
-      ? ["ENGINEERING"]
-      : [slug.toUpperCase()];
-
-  const matchingGrades = allGrades.filter((g) =>
-    (g as any).productSlug === slug ||
-    categoryKeywords.some((k) => (g.category || "").toUpperCase().includes(k))
-  );
+  const matchingGrades = allGrades.filter((g) => gradeMatchesProduct(g, product));
 
   return (
     <>
@@ -306,10 +293,10 @@ export default async function ProductInnerPage({ params }: PageProps) {
                   {matchingGrades.length > 10 && (
                     <div className="px-6 py-4 border-t border-gray-100 text-right">
                       <Link
-                        href={`/products?category=${categoryKeywords[0]}#grades-explorer`}
+                        href={`/products?category=${encodeURIComponent(matchingGrades[0]?.category || product.category)}#grades-explorer`}
                         className="text-xs font-bold text-primary hover:underline"
                       >
-                        View all {matchingGrades.length} {categoryKeywords[0]} grades in catalog →
+                        View all {matchingGrades.length} {matchingGrades[0]?.category || product.name} grades in catalog →
                       </Link>
                     </div>
                   )}

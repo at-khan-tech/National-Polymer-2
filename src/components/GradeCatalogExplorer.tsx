@@ -18,6 +18,7 @@ import {
   trackBrandFilter,
   trackGradeView,
 } from "@/lib/analytics";
+import { getProductSlugForGrade } from "@/lib/product-grade-linking";
 
 interface GradeCatalogExplorerProps {
   initialBrand?: string;
@@ -26,22 +27,8 @@ interface GradeCatalogExplorerProps {
   compact?: boolean;
 }
 
-const PRODUCT_SLUG_MAP: Record<string, string> = {
-  HDPE: "pe",
-  LDPE: "pe",
-  LLDPE: "pe",
-  PP: "pp",
-  PET: "pet",
-  PVC: "pvc",
-  PS: "ps",
-  EVA: "eva",
-  MASTERBATCH: "masterbatch-additives",
-  ENGINEERING: "engineering-plastics",
-  RECYCLED: "recycled",
-};
-
 function getProductSlug(category: string): string {
-  return PRODUCT_SLUG_MAP[category.trim().toUpperCase()] || category.trim().toLowerCase();
+  return getProductSlugForGrade({ category });
 }
 
 export const GradeCatalogExplorer: React.FC<GradeCatalogExplorerProps> = ({

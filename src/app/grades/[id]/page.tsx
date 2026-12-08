@@ -5,9 +5,10 @@ import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icons";
-import { getGradeById, getAllGrades } from "@/lib/content-store";
+import { getGradeById, getAllGrades, getAllProducts } from "@/lib/content-store";
 import { MAJOR_BRANDS } from "@/data/gradesCatalog";
 import { TdsDownloadButton } from "@/components/TdsDownloadButton";
+import { getProductSlugForGrade } from "@/lib/product-grade-linking";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +46,10 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
       !low.includes("vary")
     );
   };
-  const allGrades = await getAllGrades();
+  const [allGrades, allProducts] = await Promise.all([
+    getAllGrades(),
+    getAllProducts(),
+  ]);
   const relatedGrades = allGrades
     .filter(
       (g) =>
@@ -59,17 +63,7 @@ export default async function GradeDetailPage({ params }: GradePageProps) {
     .slice(0, 6);
 
   // Map category to parent product slug
-  const parentProductSlug =
-    (grade as any).productSlug ||
-    (grade.category === "PP"
-      ? "pp"
-      : ["HDPE", "MDPE", "LDPE", "LLDPE"].includes(grade.category)
-      ? "pe"
-      : grade.category === "Engineering"
-      ? "engineering-plastics"
-      : grade.category === "Masterbatch"
-      ? "masterbatch-additives"
-      : grade.category.toLowerCase());
+  const parentProductSlug = getProductSlugForGrade(grade, allProducts);
 
   return (
     <>

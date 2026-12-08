@@ -806,6 +806,7 @@ function normalizeGrade(raw: any): PolymerGrade {
     additiveConcentration: raw.additive_concentration || raw.additiveConcentration || undefined,
     recommendedDosage: raw.recommended_dosage || raw.recommendedDosage || undefined,
     notes: raw.notes || undefined,
+    ...(raw.product_slug || raw.productSlug ? { productSlug: raw.product_slug || raw.productSlug } : {}),
   };
 }
 
